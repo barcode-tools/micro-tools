@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Online Image Editor, Filters &amp; Watermark Tool - DevShip</title>
+  <meta name="description" content="Adjust brightness, contrast, saturation, grayscale, and add custom text watermarks to photos directly in your browser with zero uploads." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<div id="site-navbar"></div>
+
+<section class="hero hero-compact">
+  <h1>Image Filters &amp; Watermark Editor</h1>
+  <p>Adjust brightness, contrast, B&amp;W filters, and stamp custom text watermarks locally</p>
+</section>
+
+<div class="container">
+  <div class="ad-slot ad-slot-header">Advertisement Space &mdash; Header Banner (728x90 Responsive)</div>
+
+  <div class="page-with-sidebar">
+    <main>
+      <div class="card">
+        <div class="form-grid">
+          <div>
+            <label for="fltFile">Select Image</label>
+            <input type="file" id="fltFile" accept="image/*" onchange="loadFilterImg(event)" style="padding:7px;" />
+          </div>
+          <div>
+            <label for="wmInput">Text Watermark (Optional)</label>
+            <input type="text" id="wmInput" placeholder="e.g., &copy; DevShip" oninput="applyFilters()" />
+          </div>
+          <div>
+            <label for="wmPos">Watermark Position</label>
+            <select id="wmPos" onchange="applyFilters()">
+              <option value="br">Bottom Right</option>
+              <option value="center">Center</option>
+              <option value="tl">Top Left</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-grid" style="margin-top:14px;">
+          <div>
+            <label>Brightness (<span id="bVal">100</span>%)</label>
+            <input type="range" id="fBright" min="30" max="200" value="100" oninput="document.getElementById('bVal').textContent=this.value; applyFilters();" />
+          </div>
+          <div>
+            <label>Contrast (<span id="cVal">100</span>%)</label>
+            <input type="range" id="fContrast" min="30" max="200" value="100" oninput="document.getElementById('cVal').textContent=this.value; applyFilters();" />
+          </div>
+          <div>
+            <label>Saturation (<span id="sVal">100</span>%)</label>
+            <input type="range" id="fSat" min="0" max="200" value="100" oninput="document.getElementById('sVal').textContent=this.value; applyFilters();" />
+          </div>
+          <div>
+            <label>Grayscale (<span id="gVal">0</span>%)</label>
+            <input type="range" id="fGray" min="0" max="100" value="0" oninput="document.getElementById('gVal').textContent=this.value; applyFilters();" />
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn btn-secondary btn-sm" onclick="resetFilters()">Reset All</button>
+          <button class="btn" onclick="downloadFiltered()">Download Edited PNG</button>
+        </div>
+
+        <div class="preview-box">
+          <canvas id="filterCanvas" style="max-width:100%; max-height:420px;"></canvas>
+        </div>
+      </div>
+
+      <div class="card editorial-card">
+        <h2>How to Edit Photos &amp; Add Watermarks Online</h2>
+        <p>Brighten dark document scans, convert photos to clean black-and-white, or protect product images with a custom copyright watermark before sharing online. Everything renders in real time inside your browser.</p>
+        <ol>
+          <li>Upload any JPG, PNG, or WebP image above.</li>
+          <li>Adjust Brightness, Contrast, Saturation, or Grayscale sliders.</li>
+          <li>Optionally type a watermark text and choose its position, then click <strong>Download Edited PNG</strong>.</li>
+        </ol>
+
+        <h2>Frequently Asked Questions</h2>
+        <div class="faq-item">
+          <h3>Are my edited images uploaded anywhere?</h3>
+          <p>No. All CSS/Canvas filters and watermark rendering run 100% locally in your browser.</p>
+        </div>
+      </div>
+    </main>
+
+    <aside>
+      <div class="ad-slot ad-slot-sidebar">
+        <div>Advertisement Space</div>
+        <div style="font-size:0.75rem; margin-top:4px;">300x250 / 300x600 Sidebar</div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div id="site-footer"></div>
+
+<script src="main.js"></script>
+<script>
+  let fltImg = null;
+  let fltName = 'edited';
+
+  function loadFilterImg(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    fltName = file.name.replace(/\.[^.]+$/, '');
+    const reader = new FileReader();
+    reader.onload = function (evt) {
+      const img = new Image();
+      img.onload = function () {
+        fltImg = img;
+        applyFilters();
+      };
+      img.src = evt.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function applyFilters() {
+    if (!fltImg) return;
+    const c = document.getElementById('filterCanvas');
+    c.width = fltImg.width;
+    c.height = fltImg.height;
+    const ctx = c.getContext('2d');
+
+    const b = document.getElementById('fBright').value;
+    const ct = document.getElementById('fContrast').value;
+    const s = document.getElementById('fSat').value;
+    const g = document.getElementById('fGray').value;
+
+    ctx.filter = `brightness(${b}%) contrast(${ct}%) saturate(${s}%) grayscale(${g}%)`;
+    ctx.drawImage(fltImg, 0, 0);
+    ctx.filter = 'none';
+
+    const wm = document.getElementById('wmInput').value.trim();
+    if (wm) {
+      const fontSize = Math.max(18, Math.round(c.width / 22));
+      ctx.font = `bold ${fontSize}px sans-serif`;
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.55)';
+      ctx.lineWidth = Math.max(2, fontSize / 12);
+
+      const pos = document.getElementById('wmPos').value;
+      let x = c.width / 2, y = c.height / 2;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      if (pos === 'br') {
+        x = c.width - 24;
+        y = c.height - 24;
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'bottom';
+      } else if (pos === 'tl') {
+        x = 24;
+        y = 24;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
+      }
+      ctx.strokeText(wm, x, y);
+      ctx.fillText(wm, x, y);
+    }
+  }
+
+  function resetFilters() {
+    document.getElementById('fBright').value = 100;
+    document.getElementById('fContrast').value = 100;
+    document.getElementById('fSat').value = 100;
+    document.getElementById('fGray').value = 0;
+    document.getElementById('bVal').textContent = '100';
+    document.getElementById('cVal').textContent = '100';
+    document.getElementById('sVal').textContent = '100';
+    document.getElementById('gVal').textContent = '0';
+    document.getElementById('wmInput').value = '';
+    applyFilters();
+  }
+
+  function downloadFiltered() {
+    if (!fltImg) {
+      window.showToast('Please select an image first.');
+      return;
+    }
+    const a = document.createElement('a');
+    a.href = document.getElementById('filterCanvas').toDataURL('image/png');
+    a.download = `${fltName}-edited.png`;
+    a.click();
+    window.showToast('Edited image downloaded!');
+  }
+</script>
+</body>
+</html>

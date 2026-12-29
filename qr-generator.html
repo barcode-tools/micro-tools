@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Custom QR Code Generator (URL, Wi-Fi, UPI, vCard) - DevShip</title>
+  <meta name="description" content="Generate free custom QR codes for URLs, Wi-Fi networks, UPI payments, and vCard contacts with custom colors and instant PNG download." />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+
+<div id="site-navbar"></div>
+
+<section class="hero hero-compact">
+  <h1>Custom QR Code Generator</h1>
+  <p>Create QR codes for URLs, Wi-Fi login, UPI payments &amp; vCards with custom colors locally</p>
+</section>
+
+<div class="container">
+  <div class="ad-slot ad-slot-header">Advertisement Space &mdash; Header Banner (728x90 Responsive)</div>
+
+  <div class="page-with-sidebar">
+    <main>
+      <div class="card">
+        <div class="tabs">
+          <button class="tab-btn active" onclick="setQrTab('url', this)">URL / Text</button>
+          <button class="tab-btn" onclick="setQrTab('wifi', this)">Wi-Fi Login</button>
+          <button class="tab-btn" onclick="setQrTab('upi', this)">UPI Payment</button>
+          <button class="tab-btn" onclick="setQrTab('vcard', this)">vCard Contact</button>
+        </div>
+
+        <div id="qrTab-url" class="tab-panel active">
+          <label for="qrUrlText">Website URL or Plain Text</label>
+          <input type="text" id="qrUrlText" value="https://devship.tools" oninput="buildQr()" />
+        </div>
+
+        <div id="qrTab-wifi" class="tab-panel">
+          <div class="form-grid">
+            <div><label>Wi-Fi Network Name (SSID)</label><input type="text" id="wifiSsid" value="Warehouse_Guest" oninput="buildQr()" /></div>
+            <div><label>Password</label><input type="text" id="wifiPass" value="devship2026" oninput="buildQr()" /></div>
+            <div>
+              <label>Encryption</label>
+              <select id="wifiEnc" onchange="buildQr()">
+                <option value="WPA">WPA / WPA2</option>
+                <option value="WEP">WEP</option>
+                <option value="nopass">No Password</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div id="qrTab-upi" class="tab-panel">
+          <div class="form-grid">
+            <div><label>UPI ID (VPA)</label><input type="text" id="upiId" value="merchant@upi" oninput="buildQr()" /></div>
+            <div><label>Payee Name</label><input type="text" id="upiName" value="DevShip Store" oninput="buildQr()" /></div>
+            <div><label>Amount (INR, Optional)</label><input type="number" id="upiAmt" placeholder="e.g., 499" oninput="buildQr()" /></div>
+          </div>
+        </div>
+
+        <div id="qrTab-vcard" class="tab-panel">
+          <div class="form-grid">
+            <div><label>Full Name</label><input type="text" id="vcName" value="Rahul Sharma" oninput="buildQr()" /></div>
+            <div><label>Phone</label><input type="text" id="vcPhone" value="+919811012345" oninput="buildQr()" /></div>
+            <div><label>Email</label><input type="email" id="vcEmail" value="rahul@example.com" oninput="buildQr()" /></div>
+            <div><label>Company</label><input type="text" id="vcOrg" value="DevShip Logistics" oninput="buildQr()" /></div>
+          </div>
+        </div>
+
+        <div class="form-grid" style="margin-top:16px;">
+          <div>
+            <label for="qrSize">Size (px)</label>
+            <select id="qrSize" onchange="buildQr()">
+              <option value="200">200 &times; 200 px</option>
+              <option value="280" selected>280 &times; 280 px</option>
+              <option value="400">400 &times; 400 px</option>
+            </select>
+          </div>
+          <div>
+            <label for="qrDark">Foreground Color</label>
+            <input type="color" id="qrDark" value="#0f172a" onchange="buildQr()" style="height:42px; padding:4px;" />
+          </div>
+          <div>
+            <label for="qrLight">Background Color</label>
+            <input type="color" id="qrLight" value="#ffffff" onchange="buildQr()" style="height:42px; padding:4px;" />
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn" onclick="buildQr()">Generate QR Code</button>
+          <button class="btn btn-success" onclick="downloadQrPng()">Download PNG</button>
+        </div>
+
+        <div class="preview-box" style="display:flex; flex-direction:column; align-items:center; justify-content:center;">
+          <div id="qrPreview"></div>
+        </div>
+      </div>
+
+      <div class="card editorial-card">
+        <h2>Create Custom QR Codes for Business &amp; Everyday Use</h2>
+        <p>QR codes connect physical packaging, shipping cartons, invoices, and storefronts directly to digital actions. This browser-based generator creates crisp, scannable QR codes for URLs, guest Wi-Fi networks, UPI payments, and digital business cards (vCards) with zero server tracking.</p>
+        <ol>
+          <li>Choose the QR type tab (<strong>URL</strong>, <strong>Wi-Fi</strong>, <strong>UPI Payment</strong>, or <strong>vCard</strong>).</li>
+          <li>Enter your details and customize the foreground/background colors and pixel size.</li>
+          <li>Click <strong>Download PNG</strong> to save a high-contrast QR code ready for print or web.</li>
+        </ol>
+
+        <h2>Frequently Asked Questions</h2>
+        <div class="faq-item">
+          <h3>Do these QR codes ever expire?</h3>
+          <p>No. They are static QR codes encoding your data directly, so they work forever with zero subscription or scan limits.</p>
+        </div>
+        <div class="faq-item">
+          <h3>Is my Wi-Fi password or UPI ID saved on any server?</h3>
+          <p>No. QR encoding runs 100% locally in your browser.</p>
+        </div>
+      </div>
+    </main>
+
+    <aside>
+      <div class="ad-slot ad-slot-sidebar">
+        <div>Advertisement Space</div>
+        <div style="font-size:0.75rem; margin-top:4px;">300x250 / 300x600 Sidebar</div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div id="site-footer"></div>
+
+<script src="main.js"></script>
+<script>
+  let activeQrTab = 'url';
+
+  function setQrTab(tab, btn) {
+    activeQrTab = tab;
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('qrTab-' + tab).classList.add('active');
+    buildQr();
+  }
+
+  function getQrPayload() {
+    if (activeQrTab === 'url') {
+      return document.getElementById('qrUrlText').value.trim() || 'https://devship.tools';
+    }
+    if (activeQrTab === 'wifi') {
+      const s = document.getElementById('wifiSsid').value.trim();
+      const p = document.getElementById('wifiPass').value.trim();
+      const e = document.getElementById('wifiEnc').value;
+      return `WIFI:T:${e};S:${s};P:${p};;`;
+    }
+    if (activeQrTab === 'upi') {
+      const id = document.getElementById('upiId').value.trim();
+      const name = encodeURIComponent(document.getElementById('upiName').value.trim());
+      const amt = document.getElementById('upiAmt').value.trim();
+      return `upi://pay?pa=${id}&pn=${name}${amt ? '&am=' + amt : ''}&cu=INR`;
+    }
+    const n = document.getElementById('vcName').value.trim();
+    const ph = document.getElementById('vcPhone').value.trim();
+    const em = document.getElementById('vcEmail').value.trim();
+    const org = document.getElementById('vcOrg').value.trim();
+    return `BEGIN:VCARD\nVERSION:3.0\nFN:${n}\nORG:${org}\nTEL:${ph}\nEMAIL:${em}\nEND:VCARD`;
+  }
+
+  function buildQr() {
+    const holder = document.getElementById('qrPreview');
+    holder.innerHTML = '';
+    const size = parseInt(document.getElementById('qrSize').value, 10) || 280;
+    new QRCode(holder, {
+      text: getQrPayload(),
+      width: size,
+      height: size,
+      colorDark: document.getElementById('qrDark').value,
+      colorLight: document.getElementById('qrLight').value,
+      correctLevel: QRCode.CorrectLevel.M
+    });
+  }
+
+  function downloadQrPng() {
+    const canvas = document.querySelector('#qrPreview canvas');
+    if (!canvas) return;
+    const a = document.createElement('a');
+    a.href = canvas.toDataURL('image/png');
+    a.download = `devship-qr-${activeQrTab}.png`;
+    a.click();
+    window.showToast('QR Code PNG downloaded!');
+  }
+
+  window.addEventListener('DOMContentLoaded', buildQr);
+</script>
+</body>
+</html>

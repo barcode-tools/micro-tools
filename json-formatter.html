@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JSON Formatter, Validator &amp; Diff Checker - DevShip Utility Suite</title>
+  <meta name="description" content="Format, validate, minify, and compare two JSON objects side by side locally in your browser. Find syntax errors and key differences instantly." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<div id="site-navbar"></div>
+
+<section class="hero hero-compact">
+  <h1>JSON Formatter, Validator &amp; Diff Checker</h1>
+  <p>Beautify, minify, validate syntax, and compare two JSON payloads 100% locally</p>
+</section>
+
+<div class="container">
+  <div class="ad-slot ad-slot-header">Advertisement Space &mdash; Header Banner (728x90 Responsive)</div>
+
+  <div class="page-with-sidebar">
+    <main>
+      <div class="card">
+        <div class="tabs">
+          <button class="tab-btn active" onclick="switchJTab('fmtTab', this)">Format &amp; Validate</button>
+          <button class="tab-btn" onclick="switchJTab('diffTab', this)">Compare Two JSONs (Diff)</button>
+        </div>
+
+        <div id="fmtTab" class="tab-panel active">
+          <div class="btn-row" style="margin-top:0; margin-bottom:14px;">
+            <button class="btn" onclick="formatJson(2)">Format (2 Spaces)</button>
+            <button class="btn btn-secondary" onclick="formatJson(4)">Format (4 Spaces)</button>
+            <button class="btn btn-secondary" onclick="minifyJson()">Minify</button>
+            <button class="btn btn-secondary" onclick="sortJsonKeys()">Sort Keys A&ndash;Z</button>
+            <button class="btn btn-success" onclick="copyTextToClipboard(document.getElementById('jfOutput').value, 'JSON')">Copy Output</button>
+          </div>
+
+          <div class="split-grid">
+            <div>
+              <label for="jfInput">Input JSON</label>
+              <textarea id="jfInput" class="code-area" oninput="formatJson(2)">{"orderId":10245,"status":"SHIPPED","items":[{"sku":"SKU-101","qty":2},{"sku":"SKU-205","qty":1}],"customer":{"name":"Rahul","city":"New Delhi"}}</textarea>
+            </div>
+            <div>
+              <label for="jfOutput">Formatted / Validated JSON</label>
+              <textarea id="jfOutput" class="code-area" readonly></textarea>
+            </div>
+          </div>
+          <div id="jfStatus" style="margin-top:10px; font-weight:600; font-size:0.9rem;"></div>
+        </div>
+
+        <div id="diffTab" class="tab-panel">
+          <div class="split-grid">
+            <div>
+              <label for="diffA">JSON A (Original)</label>
+              <textarea id="diffA" class="code-area" style="min-height:220px;">{"id": 101, "price": 500, "status": "PENDING", "tags": ["a", "b"]}</textarea>
+            </div>
+            <div>
+              <label for="diffB">JSON B (Updated)</label>
+              <textarea id="diffB" class="code-area" style="min-height:220px;">{"id": 101, "price": 550, "status": "PAID", "currency": "INR"}</textarea>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button class="btn" onclick="compareJson()">Compare JSONs</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Path</th><th>Type</th><th>JSON A</th><th>JSON B</th></tr></thead>
+              <tbody id="diffRows"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="card editorial-card">
+        <h2>How to Validate &amp; Compare JSON Payloads</h2>
+        <p>Debugging REST API responses, webhook payloads, and configuration files is much faster with a reliable JSON formatter and diff checker. Everything runs inside your browser so API keys, customer records, and tokens stay private.</p>
+        <ol>
+          <li>Paste raw or minified JSON into the <strong>Format &amp; Validate</strong> tab to beautify with 2 or 4 spaces, sort keys alphabetically, or minify.</li>
+          <li>Switch to <strong>Compare Two JSONs (Diff)</strong> to list every added, removed, or modified key between two payloads.</li>
+        </ol>
+
+        <h2>Frequently Asked Questions</h2>
+        <div class="faq-item">
+          <h3>Are my JSON payloads uploaded to any server?</h3>
+          <p>No. Parsing, validation, sorting, and diffing happen 100% locally in JavaScript.</p>
+        </div>
+      </div>
+    </main>
+
+    <aside>
+      <div class="ad-slot ad-slot-sidebar">
+        <div>Advertisement Space</div>
+        <div style="font-size:0.75rem; margin-top:4px;">300x250 / 300x600 Sidebar</div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div id="site-footer"></div>
+
+<script src="main.js"></script>
+<script>
+  function switchJTab(id, btn) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(id).classList.add('active');
+  }
+
+  function formatJson(spaces) {
+    const st = document.getElementById('jfStatus');
+    try {
+      const obj = JSON.parse(document.getElementById('jfInput').value);
+      document.getElementById('jfOutput').value = JSON.stringify(obj, null, spaces);
+      st.className = 'success-msg';
+      st.textContent = 'Valid JSON';
+    } catch (e) {
+      st.className = 'error-msg';
+      st.textContent = 'Invalid JSON: ' + e.message;
+      document.getElementById('jfOutput').value = '';
+    }
+  }
+
+  function minifyJson() {
+    const st = document.getElementById('jfStatus');
+    try {
+      const obj = JSON.parse(document.getElementById('jfInput').value);
+      document.getElementById('jfOutput').value = JSON.stringify(obj);
+      st.className = 'success-msg';
+      st.textContent = 'Minified Valid JSON';
+    } catch (e) {
+      st.className = 'error-msg';
+      st.textContent = 'Invalid JSON: ' + e.message;
+    }
+  }
+
+  function sortObj(val) {
+    if (Array.isArray(val)) return val.map(sortObj);
+    if (val && typeof val === 'object') {
+      return Object.keys(val).sort().reduce((acc, k) => {
+        acc[k] = sortObj(val[k]);
+        return acc;
+      }, {});
+    }
+    return val;
+  }
+
+  function sortJsonKeys() {
+    const st = document.getElementById('jfStatus');
+    try {
+      const obj = JSON.parse(document.getElementById('jfInput').value);
+      document.getElementById('jfOutput').value = JSON.stringify(sortObj(obj), null, 2);
+      st.className = 'success-msg';
+      st.textContent = 'Valid JSON (Keys sorted A-Z)';
+    } catch (e) {
+      st.className = 'error-msg';
+      st.textContent = 'Invalid JSON: ' + e.message;
+    }
+  }
+
+  function compareJson() {
+    const tbody = document.getElementById('diffRows');
+    tbody.innerHTML = '';
+    try {
+      const a = JSON.parse(document.getElementById('diffA').value);
+      const b = JSON.parse(document.getElementById('diffB').value);
+      const diffs = [];
+
+      function walk(x, y, path) {
+        if (x === y) return;
+        if (typeof x !== typeof y || x === null || y === null || typeof x !== 'object') {
+          diffs.push({ path: path || '(root)', type: 'Changed', a: JSON.stringify(x), b: JSON.stringify(y) });
+          return;
+        }
+        const keys = new Set([...Object.keys(x), ...Object.keys(y)]);
+        keys.forEach(k => {
+          const p = path ? `${path}.${k}` : k;
+          if (!(k in x)) diffs.push({ path: p, type: 'Added', a: '-', b: JSON.stringify(y[k]) });
+          else if (!(k in y)) diffs.push({ path: p, type: 'Removed', a: JSON.stringify(x[k]), b: '-' });
+          else walk(x[k], y[k], p);
+        });
+      }
+      walk(a, b, '');
+      if (!diffs.length) {
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:var(--success-hover); font-weight:600;">No differences found! Both JSONs are identical.</td></tr>';
+      } else {
+        diffs.forEach(d => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `<td><code>${d.path}</code></td><td><strong>${d.type}</strong></td><td><code>${d.a}</code></td><td><code>${d.b}</code></td>`;
+          tbody.appendChild(tr);
+        });
+      }
+    } catch (e) {
+      tbody.innerHTML = `<tr><td colspan="4" class="error-msg">Invalid JSON: ${e.message}</td></tr>`;
+    }
+  }
+
+  window.addEventListener('DOMContentLoaded', function () {
+    formatJson(2);
+    compareJson();
+  });
+</script>
+</body>
+</html>

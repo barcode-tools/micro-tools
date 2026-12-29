@@ -3,17 +3,69 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Free JSON to C# Class &amp; SQL Table Generator - DevShip Utility Suite</title>
-  <meta name="description" content="Convert JSON to C# POCO classes and SQL Server CREATE TABLE scripts instantly in your browser. Free developer utility with copy button and nested object support." />
+  <title>JSON &amp; XML to C#, Java, Python, Dart, TypeScript &amp; SQL Converter - DevShip</title>
+  <meta name="description" content="Convert JSON or XML to C# classes, Java POJOs, Python dataclasses, Dart/Flutter models, TypeScript interfaces, or SQL Server tables. Includes PascalCase, Nullable types, JsonProperty attributes, C# to JSON, and ZIP export." />
   <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <style>
+    .mode-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .mode-pill {
+      background: var(--surface-alt);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      padding: 7px 13px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .mode-pill:hover {
+      background: #e2e8f0;
+    }
+    .mode-pill.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .settings-panel {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+      margin-top: 16px;
+    }
+    .chk-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 500;
+      font-size: 0.88rem;
+      margin-bottom: 6px;
+      cursor: pointer;
+    }
+    .chk-label input {
+      width: auto;
+    }
+  </style>
 </head>
 <body>
 
 <div id="site-navbar"></div>
 
 <section class="hero hero-compact">
-  <h1>JSON to C# Class &amp; SQL Table Generator</h1>
-  <p>Convert any JSON payload into clean C# POCO models or SQL Server DDL scripts instantly</p>
+  <h1>JSON / XML to C#, Java, Python, Dart &amp; SQL</h1>
+  <p>Multi-language code generator with PascalCase, Nullable types, JsonProperty attributes &amp; ZIP file export</p>
 </section>
 
 <div class="container">
@@ -22,34 +74,31 @@
   <div class="page-with-sidebar">
     <main>
       <div class="card">
-        <div class="form-grid" style="margin-bottom: 16px;">
-          <div>
-            <label for="rootName">Class / Table Name</label>
-            <input type="text" id="rootName" value="OrderRecord" placeholder="e.g., Customer" oninput="convertJson()" />
-          </div>
-          <div>
-            <label for="outputMode">Output Format</label>
-            <select id="outputMode" onchange="convertJson()">
-              <option value="csharp">C# POCO Classes (.NET)</option>
-              <option value="sql">SQL Server CREATE TABLE</option>
-            </select>
-          </div>
-          <div class="btn-row" style="margin-top:0;">
-            <button class="btn" onclick="convertJson()">Generate Code</button>
-          </div>
+        <div class="mode-bar" id="modeBar">
+          <button class="mode-pill active" data-mode="json-csharp" onclick="setMode('json-csharp', this)">JSON &rarr; C#</button>
+          <button class="mode-pill" data-mode="xml-csharp" onclick="setMode('xml-csharp', this)">XML &rarr; C#</button>
+          <button class="mode-pill" data-mode="csharp-json" onclick="setMode('csharp-json', this)">C# &rarr; JSON</button>
+          <button class="mode-pill" data-mode="json-java" onclick="setMode('json-java', this)">JSON &rarr; Java</button>
+          <button class="mode-pill" data-mode="xml-java" onclick="setMode('xml-java', this)">XML &rarr; Java</button>
+          <button class="mode-pill" data-mode="json-python" onclick="setMode('json-python', this)">JSON &rarr; Python</button>
+          <button class="mode-pill" data-mode="json-dart" onclick="setMode('json-dart', this)">JSON &rarr; Dart</button>
+          <button class="mode-pill" data-mode="json-ts" onclick="setMode('json-ts', this)">JSON &rarr; TypeScript</button>
+          <button class="mode-pill" data-mode="json-sql" onclick="setMode('json-sql', this)">JSON &rarr; SQL Table</button>
         </div>
 
         <div class="split-grid">
           <div>
             <div class="output-header">
-              <label for="jsonInput" style="margin:0;">Input JSON</label>
+              <label for="codeInput" style="margin:0;" id="inputLabel">Input JSON</label>
+              <button class="btn btn-secondary btn-sm" onclick="loadSampleForMode()">Sample</button>
             </div>
-            <textarea id="jsonInput" class="code-area" oninput="convertJson()">{
+            <textarea id="codeInput" class="code-area" style="min-height: 320px;" oninput="runConvert()">{
   "orderId": 10245,
   "customerName": "Rahul Sharma",
   "isPaid": true,
   "totalAmount": 2499.50,
   "orderDate": "2026-12-29T10:30:00Z",
+  "tags": ["express", "fragile"],
   "shippingAddress": {
     "city": "New Delhi",
     "pincode": "110093"
@@ -59,42 +108,60 @@
 
           <div>
             <div class="output-header">
-              <label for="codeOutput" style="margin:0;">Generated Output</label>
-              <button class="btn btn-success btn-sm" onclick="copyTextToClipboard(document.getElementById('codeOutput').value, 'Generated code')">Copy Code</button>
+              <label for="codeOutput" style="margin:0;" id="outputLabel">Generated C# Classes</label>
+              <div style="display:flex; gap:6px;">
+                <button class="btn btn-success btn-sm" onclick="copyTextToClipboard(document.getElementById('codeOutput').value, 'Generated code')">Copy</button>
+                <button class="btn btn-secondary btn-sm" onclick="downloadZip()">Zip as Files</button>
+              </div>
             </div>
-            <textarea id="codeOutput" class="code-area" readonly></textarea>
+            <textarea id="codeOutput" class="code-area" style="min-height: 320px;" readonly></textarea>
           </div>
         </div>
 
         <div id="errorMsg" class="error-msg"></div>
+
+        <div class="settings-panel">
+          <div>
+            <label for="rootName">Root Class / Table Name</label>
+            <input type="text" id="rootName" value="OrderRecord" oninput="runConvert()" />
+            <label for="nsName" style="margin-top:10px;">Namespace / Package (Optional)</label>
+            <input type="text" id="nsName" placeholder="e.g., DevShip.Models" oninput="runConvert()" />
+          </div>
+          <div>
+            <div style="font-weight:600; font-size:0.86rem; margin-bottom:8px;">Property Settings</div>
+            <label class="chk-label"><input type="checkbox" id="optPascal" checked onchange="runConvert()" /> Use PascalCase</label>
+            <label class="chk-label"><input type="checkbox" id="optFields" onchange="runConvert()" /> Use Fields (instead of Properties)</label>
+            <label class="chk-label"><input type="checkbox" id="optNullable" onchange="runConvert()" /> Use Nullable Types (<code>int?</code>, <code>string?</code>)</label>
+          </div>
+          <div>
+            <div style="font-weight:600; font-size:0.86rem; margin-bottom:8px;">Attributes &amp; Style</div>
+            <label class="chk-label"><input type="checkbox" id="optJsonAttr" onchange="runConvert()" /> Add <code>[JsonPropertyName]</code> / <code>@JsonProperty</code></label>
+            <label class="chk-label"><input type="checkbox" id="optRecords" onchange="runConvert()" /> Use C# <code>record</code> / Java <code>record</code></label>
+            <div class="btn-row" style="margin-top:10px;">
+              <button class="btn" style="width:100%;" onclick="runConvert()">Convert Code</button>
+            </div>
+          </div>
+        </div>
       </div>
 
       <div class="card editorial-card">
-        <h2>How to Convert JSON to C# or SQL Server Tables</h2>
-        <p>This free developer utility runs directly inside your browser so API payloads, database schemas, and internal logs never leave your machine.</p>
+        <h2>Multi-Language JSON &amp; XML Code Generator</h2>
+        <p>Inspired by classic developer productivity tools, this 100% browser-based converter transforms raw API JSON payloads or XML documents into strongly typed models for <strong>C# (.NET)</strong>, <strong>Java</strong>, <strong>Python</strong>, <strong>Dart (Flutter)</strong>, <strong>TypeScript</strong>, and <strong>SQL Server</strong>, plus reverse <strong>C# to JSON</strong> generation.</p>
         <ol>
-          <li>Paste a valid JSON object (or an array containing at least one object) into the <strong>Input JSON</strong> panel.</li>
-          <li>Enter a desired <strong>Class / Table Name</strong> (for example, <code>ProductItem</code> or <code>Orders</code>).</li>
-          <li>Choose either <strong>C# POCO Classes</strong> for .NET applications or <strong>SQL Server CREATE TABLE</strong> to generate DDL scripts with inferred data types.</li>
-          <li>Click <strong>Copy Code</strong> and paste it straight into Visual Studio or SQL Server Management Studio (SSMS).</li>
+          <li>Choose a conversion direction from the top bar (e.g., <strong>JSON &rarr; C#</strong>, <strong>XML &rarr; C#</strong>, or <strong>JSON &rarr; Dart</strong>).</li>
+          <li>Paste your JSON, XML, or C# class into the left editor.</li>
+          <li>Customize <strong>PascalCase</strong>, <strong>Nullable Types</strong>, <strong>JsonProperty</strong> attributes, or <strong>Namespace</strong> below.</li>
+          <li>Copy the generated code or click <strong>Zip as Files</strong> to download each class as a separate source file inside a <code>.zip</code> archive.</li>
         </ol>
-
-        <h2>Data Type Mapping Reference</h2>
-        <ul>
-          <li><strong>Integers (e.g., 10245):</strong> Mapped to <code>int</code> (or <code>long</code> for large values) in C# and <code>INT</code> / <code>BIGINT</code> in SQL Server.</li>
-          <li><strong>Decimals (e.g., 2499.50):</strong> Mapped to <code>decimal</code> in C# and <code>DECIMAL(18, 2)</code> in SQL Server.</li>
-          <li><strong>Booleans:</strong> Mapped to <code>bool</code> in C# and <code>BIT</code> in SQL Server.</li>
-          <li><strong>ISO Dates &amp; Strings:</strong> ISO-8601 strings map to <code>DateTime</code> / <code>DATETIME2</code>; general strings map to <code>string</code> / <code>NVARCHAR(255)</code>.</li>
-        </ul>
 
         <h2>Frequently Asked Questions</h2>
         <div class="faq-item">
-          <h3>Does this tool support nested JSON objects?</h3>
-          <p>Yes. When generating C# classes, nested objects automatically create separate classes in the output. For SQL Server, nested objects are represented as <code>NVARCHAR(MAX)</code> so you can store raw JSON safely.</p>
+          <h3>Are my API payloads or proprietary C# models uploaded anywhere?</h3>
+          <p>No. Every parser (JSON, XML DOMParser, and C# tokenizer) and ZIP builder runs locally inside your browser.</p>
         </div>
         <div class="faq-item">
-          <h3>Is my JSON data uploaded to any server?</h3>
-          <p>No. Conversion is performed locally with JavaScript in your browser.</p>
+          <h3>Does "Zip as Files" create separate files per nested class?</h3>
+          <p>Yes. Each generated class or model is placed into its own properly named file (e.g., <code>OrderRecord.cs</code>, <code>ShippingAddress.cs</code>) inside the downloaded ZIP.</p>
         </div>
       </div>
     </main>
@@ -112,95 +179,369 @@
 
 <script src="main.js"></script>
 <script>
-  function toPascalCase(str) {
-    return str
-      .replace(/[^a-zA-Z0-9]+(.)/g, (_, chr) => chr.toUpperCase())
-      .replace(/^[a-z]/, c => c.toUpperCase()) || "RootObject";
+  let currentMode = 'json-csharp';
+  let generatedFiles = {}; // filename -> content
+
+  function setMode(mode, btn) {
+    currentMode = mode;
+    document.querySelectorAll('.mode-pill').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+
+    const inLbl = document.getElementById('inputLabel');
+    const outLbl = document.getElementById('outputLabel');
+    if (mode.startsWith('xml-')) inLbl.textContent = 'Input XML';
+    else if (mode === 'csharp-json') inLbl.textContent = 'Input C# Class';
+    else inLbl.textContent = 'Input JSON';
+
+    const names = {
+      'json-csharp': 'Generated C# Classes',
+      'xml-csharp': 'Generated C# Classes (from XML)',
+      'csharp-json': 'Generated Sample JSON',
+      'json-java': 'Generated Java Classes',
+      'xml-java': 'Generated Java Classes (from XML)',
+      'json-python': 'Generated Python Dataclasses',
+      'json-dart': 'Generated Dart / Flutter Models',
+      'json-ts': 'Generated TypeScript Interfaces',
+      'json-sql': 'Generated SQL Server DDL'
+    };
+    outLbl.textContent = names[mode] || 'Generated Output';
+    runConvert();
+  }
+
+  function toPascal(str) {
+    const clean = str.replace(/[^a-zA-Z0-9]+(.)/g, (_, c) => c.toUpperCase()).replace(/^[a-z]/, c => c.toUpperCase());
+    return clean || 'RootObject';
+  }
+
+  function toCamel(str) {
+    const p = toPascal(str);
+    return p.charAt(0).toLowerCase() + p.slice(1);
   }
 
   function isIsoDate(val) {
-    return typeof val === "string" && /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}:\d{2}(\.\d+)?Z?)?$/.test(val);
+    return typeof val === 'string' && /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}:\d{2}(\.\d+)?Z?)?$/.test(val);
   }
 
-  function inferCSharpType(key, value, classes) {
-    if (value === null) return "object";
-    if (typeof value === "boolean") return "bool";
-    if (typeof value === "number") return Number.isInteger(value) ? (Math.abs(value) > 2147483647 ? "long" : "int") : "decimal";
-    if (isIsoDate(value)) return "DateTime";
-    if (typeof value === "string") return "string";
-    if (Array.isArray(value)) {
-      if (value.length === 0) return "List<object>";
-      return `List<${inferCSharpType(key, value[0], classes)}>`;
-    }
-    if (typeof value === "object") {
-      const subClassName = toPascalCase(key);
-      buildCSharpClass(subClassName, value, classes);
-      return subClassName;
-    }
-    return "object";
-  }
+  function xmlToJsonObj(xmlText) {
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(xmlText, 'application/xml');
+    const errNode = doc.querySelector('parsererror');
+    if (errNode) throw new Error('Invalid XML syntax.');
 
-  function buildCSharpClass(className, obj, classes) {
-    if (classes[className]) return;
-    let lines = [`public class ${className}`, "{"];
-    for (const [key, val] of Object.entries(obj)) {
-      const propName = toPascalCase(key);
-      const type = inferCSharpType(key, val, classes);
-      lines.push(`    public ${type} ${propName} { get; set; }`);
-    }
-    lines.push("}");
-    classes[className] = lines.join("\n");
-  }
-
-  function inferSqlType(value) {
-    if (value === null) return "NVARCHAR(255)";
-    if (typeof value === "boolean") return "BIT";
-    if (typeof value === "number") return Number.isInteger(value) ? (Math.abs(value) > 2147483647 ? "BIGINT" : "INT") : "DECIMAL(18, 2)";
-    if (isIsoDate(value)) return "DATETIME2";
-    if (typeof value === "object") return "NVARCHAR(MAX)";
-    if (typeof value === "string" && value.length > 255) return "NVARCHAR(MAX)";
-    return "NVARCHAR(255)";
-  }
-
-  function buildSqlTable(tableName, obj) {
-    const cols = Object.entries(obj).map(([key, val]) => `    [${key}] ${inferSqlType(val)} NULL`);
-    return `CREATE TABLE [dbo].[${tableName}] (\n${cols.join(",\n")}\n);`;
-  }
-
-  function convertJson() {
-    const raw = document.getElementById("jsonInput").value.trim();
-    const rootName = toPascalCase(document.getElementById("rootName").value.trim() || "OrderRecord");
-    const mode = document.getElementById("outputMode").value;
-    const errorMsg = document.getElementById("errorMsg");
-    const output = document.getElementById("codeOutput");
-
-    errorMsg.textContent = "";
-    try {
-      let parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) {
-        if (parsed.length === 0 || typeof parsed[0] !== "object") {
-          throw new Error("Array must contain at least one JSON object.");
+    function nodeToObj(node) {
+      const obj = {};
+      if (node.attributes) {
+        for (const attr of node.attributes) {
+          obj[attr.name] = attr.value;
         }
-        parsed = parsed[0];
       }
-      if (typeof parsed !== "object" || parsed === null) {
-        throw new Error("Root JSON must be an object or an array of objects.");
+      const children = Array.from(node.children);
+      if (children.length === 0) {
+        const txt = node.textContent.trim();
+        if (Object.keys(obj).length === 0) {
+          if (txt === 'true' || txt === 'false') return txt === 'true';
+          if (txt !== '' && !isNaN(txt)) return Number(txt);
+          return txt;
+        }
+        if (txt) obj.value = txt;
+        return obj;
+      }
+      children.forEach(ch => {
+        const val = nodeToObj(ch);
+        if (obj[ch.nodeName] !== undefined) {
+          if (!Array.isArray(obj[ch.nodeName])) obj[ch.nodeName] = [obj[ch.nodeName]];
+          obj[ch.nodeName].push(val);
+        } else {
+          obj[ch.nodeName] = val;
+        }
+      });
+      return obj;
+    }
+    return { rootName: toPascal(doc.documentElement.nodeName), data: nodeToObj(doc.documentElement) };
+  }
+
+  function csharpToSampleJson(csText) {
+    const props = [...csText.matchAll(/public\s+([\w<>?\[\]]+)\s+(\w+)\s*(?:\{|;)/g)];
+    if (!props.length) throw new Error('No public C# properties/fields found.');
+    const obj = {};
+    props.forEach(m => {
+      const type = m[1].replace('?', '').toLowerCase();
+      const name = m[2];
+      if (type === 'int' || type === 'long' || type === 'short') obj[name] = 0;
+      else if (type === 'decimal' || type === 'double' || type === 'float') obj[name] = 0.0;
+      else if (type === 'bool' || type === 'boolean') obj[name] = true;
+      else if (type === 'datetime' || type === 'datetimeoffset') obj[name] = '2026-12-29T10:30:00Z';
+      else if (type.startsWith('list<') || type.endsWith('[]')) obj[name] = [];
+      else obj[name] = 'string';
+    });
+    return JSON.stringify(obj, null, 2);
+  }
+
+  function generateCSharp(rootName, obj) {
+    const usePascal = document.getElementById('optPascal').checked;
+    const useFields = document.getElementById('optFields').checked;
+    const useNullable = document.getElementById('optNullable').checked;
+    const useAttr = document.getElementById('optJsonAttr').checked;
+    const useRecord = document.getElementById('optRecords').checked;
+    const ns = document.getElementById('nsName').value.trim();
+
+    const classes = {};
+    function infer(key, val) {
+      if (val === null) return useNullable ? 'object?' : 'object';
+      if (typeof val === 'boolean') return useNullable ? 'bool?' : 'bool';
+      if (typeof val === 'number') {
+        const base = Number.isInteger(val) ? (Math.abs(val) > 2147483647 ? 'long' : 'int') : 'decimal';
+        return useNullable ? base + '?' : base;
+      }
+      if (isIsoDate(val)) return useNullable ? 'DateTime?' : 'DateTime';
+      if (typeof val === 'string') return useNullable ? 'string?' : 'string';
+      if (Array.isArray(val)) return val.length ? `List<${infer(key, val[0])}>` : 'List<object>';
+      if (typeof val === 'object') {
+        const sub = toPascal(key);
+        build(sub, val);
+        return sub;
+      }
+      return 'object';
+    }
+    function build(name, data) {
+      if (classes[name]) return;
+      const decl = useRecord ? `public record ${name}` : `public class ${name}`;
+      const lines = [decl, '{'];
+      for (const [k, v] of Object.entries(data)) {
+        const prop = usePascal ? toPascal(k) : k;
+        const type = infer(k, v);
+        if (useAttr) lines.push(`    [JsonPropertyName("${k}")]`);
+        lines.push(useFields ? `    public ${type} ${prop};` : `    public ${type} ${prop} { get; set; }`);
+      }
+      lines.push('}');
+      let code = lines.join('\n');
+      if (ns) code = `namespace ${ns}\n{\n${code.split('\n').map(l => '    ' + l).join('\n')}\n}`;
+      classes[name] = code;
+      generatedFiles[`${name}.cs`] = code;
+    }
+    build(rootName, obj);
+    return Object.values(classes).join('\n\n');
+  }
+
+  function generateJava(rootName, obj) {
+    const useAttr = document.getElementById('optJsonAttr').checked;
+    const useRecord = document.getElementById('optRecords').checked;
+    const ns = document.getElementById('nsName').value.trim();
+    const classes = {};
+    function infer(key, val) {
+      if (val === null) return 'Object';
+      if (typeof val === 'boolean') return 'boolean';
+      if (typeof val === 'number') return Number.isInteger(val) ? (Math.abs(val) > 2147483647 ? 'long' : 'int') : 'double';
+      if (typeof val === 'string') return 'String';
+      if (Array.isArray(val)) return val.length ? `List<${infer(key, val[0]).replace('int','Integer').replace('boolean','Boolean').replace('double','Double')}>` : 'List<Object>';
+      if (typeof val === 'object') {
+        const sub = toPascal(key);
+        build(sub, val);
+        return sub;
+      }
+      return 'Object';
+    }
+    function build(name, data) {
+      if (classes[name]) return;
+      let code = '';
+      if (useRecord) {
+        const params = Object.entries(data).map(([k, v]) => `${infer(k, v)} ${toCamel(k)}`).join(', ');
+        code = `public record ${name}(${params}) {}`;
+      } else {
+        const lines = [`public class ${name} {`];
+        for (const [k, v] of Object.entries(data)) {
+          const t = infer(k, v);
+          if (useAttr) lines.push(`    @JsonProperty("${k}")`);
+          lines.push(`    private ${t} ${toCamel(k)};`);
+        }
+        lines.push('}');
+        code = lines.join('\n');
+      }
+      if (ns) code = `package ${ns};\n\n${code}`;
+      classes[name] = code;
+      generatedFiles[`${name}.java`] = code;
+    }
+    build(rootName, obj);
+    return Object.values(classes).join('\n\n');
+  }
+
+  function generatePython(rootName, obj) {
+    const classes = {};
+    function infer(key, val) {
+      if (val === null) return 'Optional[Any]';
+      if (typeof val === 'boolean') return 'bool';
+      if (typeof val === 'number') return Number.isInteger(val) ? 'int' : 'float';
+      if (typeof val === 'string') return 'str';
+      if (Array.isArray(val)) return val.length ? `List[${infer(key, val[0])}]` : 'List[Any]';
+      if (typeof val === 'object') {
+        const sub = toPascal(key);
+        build(sub, val);
+        return sub;
+      }
+      return 'Any';
+    }
+    function build(name, data) {
+      if (classes[name]) return;
+      const lines = ['@dataclass', `class ${name}:`];
+      for (const [k, v] of Object.entries(data)) {
+        lines.push(`    ${k}: ${infer(k, v)}`);
+      }
+      const code = lines.join('\n');
+      classes[name] = code;
+      generatedFiles[`${name.toLowerCase()}.py`] = `from dataclasses import dataclass\nfrom typing import List, Optional, Any\n\n${code}`;
+    }
+    build(rootName, obj);
+    return `from dataclasses import dataclass\nfrom typing import List, Optional, Any\n\n` + Object.values(classes).reverse().join('\n\n');
+  }
+
+  function generateDart(rootName, obj) {
+    const classes = {};
+    function infer(key, val) {
+      if (val === null) return 'dynamic';
+      if (typeof val === 'boolean') return 'bool';
+      if (typeof val === 'number') return Number.isInteger(val) ? 'int' : 'double';
+      if (typeof val === 'string') return 'String';
+      if (Array.isArray(val)) return val.length ? `List<${infer(key, val[0])}>` : 'List<dynamic>';
+      if (typeof val === 'object') {
+        const sub = toPascal(key);
+        build(sub, val);
+        return sub;
+      }
+      return 'dynamic';
+    }
+    function build(name, data) {
+      if (classes[name]) return;
+      const fields = [];
+      const ctor = [];
+      for (const [k, v] of Object.entries(data)) {
+        const fName = toCamel(k);
+        fields.push(`  final ${infer(k, v)}? ${fName};`);
+        ctor.push(`this.${fName}`);
+      }
+      const code = `class ${name} {\n${fields.join('\n')}\n\n  ${name}({${ctor.join(', ')}});\n\n  factory ${name}.fromJson(Map<String, dynamic> json) => ${name}(\n${Object.keys(data).map(k => `    ${toCamel(k)}: json['${k}'],`).join('\n')}\n  );\n}`;
+      classes[name] = code;
+      generatedFiles[`${name.toLowerCase()}.dart`] = code;
+    }
+    build(rootName, obj);
+    return Object.values(classes).join('\n\n');
+  }
+
+  function generateTypeScript(rootName, obj) {
+    const classes = {};
+    function infer(key, val) {
+      if (val === null) return 'any';
+      if (typeof val === 'boolean') return 'boolean';
+      if (typeof val === 'number') return 'number';
+      if (typeof val === 'string') return 'string';
+      if (Array.isArray(val)) return val.length ? `${infer(key, val[0])}[]` : 'any[]';
+      if (typeof val === 'object') {
+        const sub = toPascal(key);
+        build(sub, val);
+        return sub;
+      }
+      return 'any';
+    }
+    function build(name, data) {
+      if (classes[name]) return;
+      const lines = [`export interface ${name} {`];
+      for (const [k, v] of Object.entries(data)) {
+        lines.push(`  ${k}: ${infer(k, v)};`);
+      }
+      lines.push('}');
+      classes[name] = lines.join('\n');
+      generatedFiles[`${name}.ts`] = classes[name];
+    }
+    build(rootName, obj);
+    return Object.values(classes).join('\n\n');
+  }
+
+  function generateSql(tableName, obj) {
+    const cols = Object.entries(obj).map(([k, v]) => {
+      let t = 'NVARCHAR(255)';
+      if (typeof v === 'boolean') t = 'BIT';
+      else if (typeof v === 'number') t = Number.isInteger(v) ? (Math.abs(v) > 2147483647 ? 'BIGINT' : 'INT') : 'DECIMAL(18, 2)';
+      else if (isIsoDate(v)) t = 'DATETIME2';
+      else if (typeof v === 'object' && v !== null) t = 'NVARCHAR(MAX)';
+      return `    [${k}] ${t} NULL`;
+    });
+    const code = `CREATE TABLE [dbo].[${tableName}] (\n${cols.join(',\n')}\n);`;
+    generatedFiles[`${tableName}.sql`] = code;
+    return code;
+  }
+
+  function runConvert() {
+    const raw = document.getElementById('codeInput').value.trim();
+    const outEl = document.getElementById('codeOutput');
+    const errEl = document.getElementById('errorMsg');
+    let rootName = toPascal(document.getElementById('rootName').value.trim() || 'OrderRecord');
+    errEl.textContent = '';
+    generatedFiles = {};
+
+    if (!raw) { outEl.value = ''; return; }
+
+    try {
+      if (currentMode === 'csharp-json') {
+        const res = csharpToSampleJson(raw);
+        outEl.value = res;
+        generatedFiles[`${rootName}.json`] = res;
+        return;
       }
 
-      if (mode === "csharp") {
-        const classes = {};
-        buildCSharpClass(rootName, parsed, classes);
-        output.value = Object.values(classes).join("\n\n");
+      let parsed;
+      if (currentMode.startsWith('xml-')) {
+        const xmlRes = xmlToJsonObj(raw);
+        rootName = xmlRes.rootName || rootName;
+        parsed = xmlRes.data;
       } else {
-        output.value = buildSqlTable(rootName, parsed);
+        parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          if (!parsed.length || typeof parsed[0] !== 'object') throw new Error('Array must contain at least one object.');
+          parsed = parsed[0];
+        }
+        if (typeof parsed !== 'object' || parsed === null) throw new Error('Root JSON must be an object.');
       }
+
+      if (currentMode === 'json-csharp' || currentMode === 'xml-csharp') outEl.value = generateCSharp(rootName, parsed);
+      else if (currentMode === 'json-java' || currentMode === 'xml-java') outEl.value = generateJava(rootName, parsed);
+      else if (currentMode === 'json-python') outEl.value = generatePython(rootName, parsed);
+      else if (currentMode === 'json-dart') outEl.value = generateDart(rootName, parsed);
+      else if (currentMode === 'json-ts') outEl.value = generateTypeScript(rootName, parsed);
+      else if (currentMode === 'json-sql') outEl.value = generateSql(rootName, parsed);
     } catch (err) {
-      errorMsg.textContent = "Invalid JSON: " + err.message;
-      output.value = "";
+      errEl.textContent = 'Error: ' + err.message;
+      outEl.value = '';
     }
   }
 
-  window.addEventListener("DOMContentLoaded", convertJson);
+  async function downloadZip() {
+    const keys = Object.keys(generatedFiles);
+    if (!keys.length) {
+      window.showToast('Convert valid code first.');
+      return;
+    }
+    const zip = new JSZip();
+    keys.forEach(fname => zip.file(fname, generatedFiles[fname]));
+    const blob = await zip.generateAsync({ type: 'blob' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'devship-generated-models.zip';
+    a.click();
+    window.showToast(`Downloaded ZIP with ${keys.length} file(s)!`);
+  }
+
+  function loadSampleForMode() {
+    const input = document.getElementById('codeInput');
+    if (currentMode.startsWith('xml-')) {
+      input.value = `<OrderRecord>\n  <orderId>10245</orderId>\n  <customerName>Rahul Sharma</customerName>\n  <isPaid>true</isPaid>\n  <totalAmount>2499.50</totalAmount>\n</OrderRecord>`;
+    } else if (currentMode === 'csharp-json') {
+      input.value = `public class OrderRecord\n{\n    public int OrderId { get; set; }\n    public string CustomerName { get; set; }\n    public bool IsPaid { get; set; }\n    public decimal TotalAmount { get; set; }\n}`;
+    } else {
+      input.value = `{\n  "orderId": 10245,\n  "customerName": "Rahul Sharma",\n  "isPaid": true,\n  "totalAmount": 2499.50,\n  "orderDate": "2026-12-29T10:30:00Z",\n  "tags": ["express", "fragile"],\n  "shippingAddress": {\n    "city": "New Delhi",\n    "pincode": "110093"\n  }\n}`;
+    }
+    runConvert();
+  }
+
+  window.addEventListener('DOMContentLoaded', runConvert);
 </script>
 </body>
 </html>

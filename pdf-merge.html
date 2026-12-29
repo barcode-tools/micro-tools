@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Merge PDF Files Online Free (Client-Side) - DevShip Utility Suite</title>
+  <meta name="description" content="Combine multiple PDF files into one document in your browser. Reorder files, merge instantly with zero server uploads, and download your merged PDF." />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <style>
+    .drop-zone {
+      border: 2px dashed var(--primary);
+      background: var(--primary-soft);
+      border-radius: var(--radius);
+      padding: 32px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .drop-zone.dragover {
+      background: #dbeafe;
+      border-color: var(--primary-hover);
+    }
+    .file-list {
+      margin-top: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .file-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+      flex-wrap: wrap;
+    }
+    .file-meta {
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .file-sub {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      font-weight: 400;
+    }
+  </style>
+</head>
+<body>
+
+<div id="site-navbar"></div>
+
+<section class="hero hero-compact">
+  <h1>Merge PDF Files Online</h1>
+  <p>Combine multiple PDF documents into one file in the exact order you want &mdash; 100% private in your browser</p>
+</section>
+
+<div class="container">
+  <div class="ad-slot ad-slot-header">Advertisement Space &mdash; Header Banner (728x90 Responsive)</div>
+
+  <div class="page-with-sidebar">
+    <main>
+      <div class="card">
+        <div class="drop-zone" id="dropZone" onclick="document.getElementById('pdfFiles').click()">
+          <div style="font-size: 1.15rem; font-weight: 700; color: var(--primary);">+ Select or Drop PDF Files Here</div>
+          <div style="font-size: 0.88rem; color: var(--text-muted); margin-top: 4px;">Choose 2 or more PDF files to combine</div>
+          <input type="file" id="pdfFiles" accept="application/pdf,.pdf" multiple style="display:none;" onchange="addPdfFiles(this.files)" />
+        </div>
+
+        <div id="fileList" class="file-list"></div>
+
+        <div class="btn-row">
+          <button class="btn" id="mergeBtn" onclick="mergePdfs()">Merge PDFs &amp; Download</button>
+          <button class="btn btn-secondary" onclick="clearFiles()">Clear All</button>
+        </div>
+        <div id="mergeStatus" style="margin-top:10px; font-weight:600; font-size:0.9rem;"></div>
+      </div>
+
+      <div class="card editorial-card">
+        <h2>How to Merge PDF Files in Your Browser</h2>
+        <p>Whether you are combining shipping invoices, packing lists, contracts, or study notes, you don't need to upload confidential documents to an external server. This tool merges PDF files locally inside your browser using client-side JavaScript.</p>
+        <ol>
+          <li>Click the upload box (or drag and drop) to select two or more PDF files from your device.</li>
+          <li>Use the <strong>Up</strong> and <strong>Down</strong> buttons to arrange the documents in the exact order you want them to appear.</li>
+          <li>Click <strong>Merge PDFs &amp; Download</strong> to generate and save your combined PDF instantly.</li>
+        </ol>
+
+        <h2>Frequently Asked Questions</h2>
+        <div class="faq-item">
+          <h3>Are my PDF documents uploaded to any server?</h3>
+          <p>No. All PDF parsing and merging run locally in browser memory. Your files never leave your computer or phone.</p>
+        </div>
+        <div class="faq-item">
+          <h3>Is there any page limit or watermark added?</h3>
+          <p>No. You can merge as many PDFs as your device memory supports, with zero watermarks and no sign-up required.</p>
+        </div>
+      </div>
+    </main>
+
+    <aside>
+      <div class="ad-slot ad-slot-sidebar">
+        <div>Advertisement Space</div>
+        <div style="font-size:0.75rem; margin-top:4px;">300x250 / 300x600 Sidebar</div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div id="site-footer"></div>
+
+<script src="main.js"></script>
+<script>
+  const { PDFDocument } = PDFLib;
+  let queuedPdfs = [];
+
+  const dz = document.getElementById('dropZone');
+  dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('dragover'); });
+  dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+  dz.addEventListener('drop', e => {
+    e.preventDefault();
+    dz.classList.remove('dragover');
+    addPdfFiles(e.dataTransfer.files);
+  });
+
+  async function addPdfFiles(fileList) {
+    const status = document.getElementById('mergeStatus');
+    for (const file of fileList) {
+      if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) continue;
+      try {
+        const bytes = await file.arrayBuffer();
+        const doc = await PDFDocument.load(bytes);
+        queuedPdfs.push({
+          name: file.name,
+          sizeKB: (file.size / 1024).toFixed(1),
+          pages: doc.getPageCount(),
+          bytes: bytes
+        });
+      } catch (err) {
+        status.className = 'error-msg';
+        status.textContent = `Could not read "${file.name}" (it may be encrypted/password-protected).`;
+      }
+    }
+    renderFileList();
+  }
+
+  function moveFile(idx, dir) {
+    const target = idx + dir;
+    if (target < 0 || target >= queuedPdfs.length) return;
+    const temp = queuedPdfs[idx];
+    queuedPdfs[idx] = queuedPdfs[target];
+    queuedPdfs[target] = temp;
+    renderFileList();
+  }
+
+  function removeFile(idx) {
+    queuedPdfs.splice(idx, 1);
+    renderFileList();
+  }
+
+  function clearFiles() {
+    queuedPdfs = [];
+    document.getElementById('mergeStatus').textContent = '';
+    renderFileList();
+  }
+
+  function renderFileList() {
+    const list = document.getElementById('fileList');
+    list.innerHTML = '';
+    queuedPdfs.forEach((item, idx) => {
+      const div = document.createElement('div');
+      div.className = 'file-item';
+      div.innerHTML = `
+        <div class="file-meta">
+          ${idx + 1}. ${item.name}
+          <div class="file-sub">${item.pages} pages &bull; ${item.sizeKB} KB</div>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button class="btn btn-secondary btn-sm" onclick="moveFile(${idx}, -1)" ${idx === 0 ? 'disabled' : ''}>&uarr; Up</button>
+          <button class="btn btn-secondary btn-sm" onclick="moveFile(${idx}, 1)" ${idx === queuedPdfs.length - 1 ? 'disabled' : ''}>&darr; Down</button>
+          <button class="btn btn-danger" onclick="removeFile(${idx})">Remove</button>
+        </div>
+      `;
+      list.appendChild(div);
+    });
+  }
+
+  async function mergePdfs() {
+    const status = document.getElementById('mergeStatus');
+    if (queuedPdfs.length < 2) {
+      status.className = 'error-msg';
+      status.textContent = 'Please add at least 2 PDF files to merge.';
+      return;
+    }
+
+    status.className = 'success-msg';
+    status.textContent = 'Merging PDFs...';
+
+    try {
+      const mergedPdf = await PDFDocument.create();
+      for (const item of queuedPdfs) {
+        const srcDoc = await PDFDocument.load(item.bytes);
+        const copiedPages = await mergedPdf.copyPages(srcDoc, srcDoc.getPageIndices());
+        copiedPages.forEach(p => mergedPdf.addPage(p));
+      }
+
+      const outBytes = await mergedPdf.save();
+      const blob = new Blob([outBytes], { type: 'application/pdf' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'devship-merged.pdf';
+      a.click();
+
+      status.textContent = `Merged ${queuedPdfs.length} files (${mergedPdf.getPageCount()} total pages) successfully!`;
+      window.showToast('Merged PDF downloaded!');
+    } catch (err) {
+      status.className = 'error-msg';
+      status.textContent = 'Merge failed: ' + err.message;
+    }
+  }
+</script>
+</body>
+</html>

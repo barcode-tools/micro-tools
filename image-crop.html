@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Free Online Image Cropper &amp; Rotator - DevShip Utility Suite</title>
+  <meta name="description" content="Crop, rotate, and flip JPG, PNG, and WebP images online in your browser. Interactive crop box with 1:1, 16:9, 4:3, and freehand aspect ratios." />
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .crop-stage {
+      position: relative;
+      background: #0f172a;
+      border-radius: var(--radius-sm);
+      padding: 16px;
+      margin-top: 16px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+      min-height: 280px;
+      user-select: none;
+    }
+    #cropCanvas {
+      max-width: 100%;
+      max-height: 460px;
+      cursor: crosshair;
+      touch-action: none;
+    }
+  </style>
+</head>
+<body>
+
+<div id="site-navbar"></div>
+
+<section class="hero hero-compact">
+  <h1>Online Image Crop &amp; Rotate</h1>
+  <p>Drag to crop, lock aspect ratios (1:1, 16:9, 4:3), rotate, or flip images 100% locally</p>
+</section>
+
+<div class="container">
+  <div class="ad-slot ad-slot-header">Advertisement Space &mdash; Header Banner (728x90 Responsive)</div>
+
+  <div class="page-with-sidebar">
+    <main>
+      <div class="card">
+        <div class="form-grid">
+          <div>
+            <label for="cropFile">Select Image (JPG, PNG, WebP)</label>
+            <input type="file" id="cropFile" accept="image/*" onchange="loadCropImage(event)" style="padding:7px;" />
+          </div>
+          <div>
+            <label for="aspectRatio">Aspect Ratio</label>
+            <select id="aspectRatio" onchange="resetCropBox()">
+              <option value="free">Freehand</option>
+              <option value="1">1:1 (Square / Profile)</option>
+              <option value="1.7777">16:9 (Widescreen / YouTube)</option>
+              <option value="1.3333">4:3 (Standard)</option>
+              <option value="0.7777">3.5:4.5 (Passport)</option>
+            </select>
+          </div>
+          <div>
+            <label for="cropOutFmt">Output Format</label>
+            <select id="cropOutFmt">
+              <option value="image/png">PNG (Lossless)</option>
+              <option value="image/jpeg">JPG (Compact)</option>
+              <option value="image/webp">WebP (Modern Web)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn btn-secondary btn-sm" onclick="rotateImg(-90)">&#8634; Rotate Left</button>
+          <button class="btn btn-secondary btn-sm" onclick="rotateImg(90)">&#8635; Rotate Right</button>
+          <button class="btn btn-secondary btn-sm" onclick="flipImg('h')">&#8644; Flip H</button>
+          <button class="btn btn-secondary btn-sm" onclick="flipImg('v')">&#8645; Flip V</button>
+          <button class="btn btn-secondary btn-sm" onclick="resetCropBox()">Reset Crop</button>
+          <button class="btn" onclick="downloadCropped()">Crop &amp; Download</button>
+        </div>
+
+        <div id="cropInfo" style="margin-top:10px; font-size:0.86rem; font-weight:600; color:var(--primary);"></div>
+
+        <div class="crop-stage">
+          <canvas id="cropCanvas"></canvas>
+        </div>
+      </div>
+
+      <div class="card editorial-card">
+        <h2>How to Crop &amp; Rotate Images Online</h2>
+        <p>Cropping photos for social media profiles, e-commerce product listings, or document uploads should be instant and private. This browser-based image cropper uses HTML5 Canvas so your photos never leave your device.</p>
+        <ol>
+          <li>Upload any JPG, PNG, or WebP image above.</li>
+          <li>Select an aspect ratio preset (such as <strong>1:1 Square</strong> or <strong>16:9</strong>) or leave it on <strong>Freehand</strong>.</li>
+          <li>Click and drag anywhere on the image to draw your crop selection, or use the Rotate/Flip buttons.</li>
+          <li>Click <strong>Crop &amp; Download</strong> to save the cropped image immediately.</li>
+        </ol>
+
+        <h2>Frequently Asked Questions</h2>
+        <div class="faq-item">
+          <h3>Are my photos uploaded to a server?</h3>
+          <p>No. All image rendering, cropping, and rotation happen locally inside your browser.</p>
+        </div>
+        <div class="faq-item">
+          <h3>Does cropping reduce image sharpness?</h3>
+          <p>No. Cropping extracts the exact pixels from your original high-resolution image.</p>
+        </div>
+      </div>
+    </main>
+
+    <aside>
+      <div class="ad-slot ad-slot-sidebar">
+        <div>Advertisement Space</div>
+        <div style="font-size:0.75rem; margin-top:4px;">300x250 / 300x600 Sidebar</div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div id="site-footer"></div>
+
+<script src="main.js"></script>
+<script>
+  const canvas = document.getElementById('cropCanvas');
+  const ctx = canvas.getContext('2d');
+  let srcImg = null;
+  let workingCanvas = document.createElement('canvas');
+  let cropRect = null; // { x, y, w, h } in canvas coords
+  let dragging = false;
+  let startX = 0, startY = 0;
+  let baseName = 'cropped-image';
+
+  function loadCropImage(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    baseName = file.name.replace(/\.[^.]+$/, '');
+    const reader = new FileReader();
+    reader.onload = function (evt) {
+      const img = new Image();
+      img.onload = function () {
+        srcImg = img;
+        workingCanvas.width = img.width;
+        workingCanvas.height = img.height;
+        workingCanvas.getContext('2d').drawImage(img, 0, 0);
+        syncDisplayCanvas();
+        resetCropBox();
+      };
+      img.src = evt.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function syncDisplayCanvas() {
+    canvas.width = workingCanvas.width;
+    canvas.height = workingCanvas.height;
+    drawCanvas();
+  }
+
+  function resetCropBox() {
+    if (!workingCanvas.width) return;
+    const arVal = document.getElementById('aspectRatio').value;
+    let w = workingCanvas.width * 0.8;
+    let h = workingCanvas.height * 0.8;
+    if (arVal !== 'free') {
+      const ar = parseFloat(arVal);
+      if (w / h > ar) w = h * ar;
+      else h = w / ar;
+    }
+    cropRect = {
+      x: (workingCanvas.width - w) / 2,
+      y: (workingCanvas.height - h) / 2,
+      w: w,
+      h: h
+    };
+    drawCanvas();
+  }
+
+  function rotateImg(deg) {
+    if (!workingCanvas.width) return;
+    const tmp = document.createElement('canvas');
+    tmp.width = workingCanvas.height;
+    tmp.height = workingCanvas.width;
+    const tctx = tmp.getContext('2d');
+    tctx.translate(tmp.width / 2, tmp.height / 2);
+    tctx.rotate((deg * Math.PI) / 180);
+    tctx.drawImage(workingCanvas, -workingCanvas.width / 2, -workingCanvas.height / 2);
+    workingCanvas = tmp;
+    syncDisplayCanvas();
+    resetCropBox();
+  }
+
+  function flipImg(axis) {
+    if (!workingCanvas.width) return;
+    const tmp = document.createElement('canvas');
+    tmp.width = workingCanvas.width;
+    tmp.height = workingCanvas.height;
+    const tctx = tmp.getContext('2d');
+    tctx.translate(axis === 'h' ? tmp.width : 0, axis === 'v' ? tmp.height : 0);
+    tctx.scale(axis === 'h' ? -1 : 1, axis === 'v' ? -1 : 1);
+    tctx.drawImage(workingCanvas, 0, 0);
+    workingCanvas = tmp;
+    syncDisplayCanvas();
+  }
+
+  function drawCanvas() {
+    if (!workingCanvas.width) return;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(workingCanvas, 0, 0);
+
+    if (cropRect && cropRect.w > 2 && cropRect.h > 2) {
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.55)';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(cropRect.x, cropRect.y, cropRect.w, cropRect.h);
+      ctx.clip();
+      ctx.drawImage(workingCanvas, 0, 0);
+      ctx.restore();
+
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = Math.max(2, canvas.width / 250);
+      ctx.strokeRect(cropRect.x, cropRect.y, cropRect.w, cropRect.h);
+
+      document.getElementById('cropInfo').textContent =
+        `Selection: ${Math.round(cropRect.w)} \u00d7 ${Math.round(cropRect.h)} px (Original: ${workingCanvas.width} \u00d7 ${workingCanvas.height} px)`;
+    }
+  }
+
+  function getPointerPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    return {
+      x: (clientX - rect.left) * (canvas.width / rect.width),
+      y: (clientY - rect.top) * (canvas.height / rect.height)
+    };
+  }
+
+  function startDrag(e) {
+    if (!workingCanvas.width) return;
+    dragging = true;
+    const p = getPointerPos(e);
+    startX = p.x;
+    startY = p.y;
+    cropRect = { x: startX, y: startY, w: 0, h: 0 };
+  }
+
+  function moveDrag(e) {
+    if (!dragging) return;
+    e.preventDefault();
+    const p = getPointerPos(e);
+    let w = p.x - startX;
+    let h = p.y - startY;
+    const arVal = document.getElementById('aspectRatio').value;
+    if (arVal !== 'free') {
+      const ar = parseFloat(arVal);
+      h = (Math.abs(w) / ar) * (h >= 0 ? 1 : -1);
+    }
+    cropRect = {
+      x: w >= 0 ? startX : startX + w,
+      y: h >= 0 ? startY : startY + h,
+      w: Math.abs(w),
+      h: Math.abs(h)
+    };
+    drawCanvas();
+  }
+
+  function endDrag() {
+    dragging = false;
+  }
+
+  canvas.addEventListener('mousedown', startDrag);
+  window.addEventListener('mousemove', moveDrag);
+  window.addEventListener('mouseup', endDrag);
+  canvas.addEventListener('touchstart', startDrag, { passive: false });
+  canvas.addEventListener('touchmove', moveDrag, { passive: false });
+  window.addEventListener('touchend', endDrag);
+
+  function downloadCropped() {
+    if (!workingCanvas.width || !cropRect || cropRect.w < 4 || cropRect.h < 4) {
+      window.showToast('Please upload an image and select a crop area.');
+      return;
+    }
+    const out = document.createElement('canvas');
+    out.width = Math.round(cropRect.w);
+    out.height = Math.round(cropRect.h);
+    out.getContext('2d').drawImage(
+      workingCanvas,
+      cropRect.x, cropRect.y, cropRect.w, cropRect.h,
+      0, 0, out.width, out.height
+    );
+    const mime = document.getElementById('cropOutFmt').value;
+    const ext = mime.split('/')[1];
+    const a = document.createElement('a');
+    a.href = out.toDataURL(mime, 0.94);
+    a.download = `${baseName}-cropped.${ext}`;
+    a.click();
+    window.showToast('Cropped image downloaded!');
+  }
+</script>
+</body>
+</html>

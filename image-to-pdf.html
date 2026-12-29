@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JPG / PNG to PDF Converter Online Free - DevShip Utility Suite</title>
+  <meta name="description" content="Convert JPG, PNG, and WebP images into a single A4 or Letter PDF document in your browser. Reorder photos, adjust margins, and download instantly." />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <style>
+    .img-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 12px;
+      margin-top: 16px;
+    }
+    .img-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px;
+      background: var(--bg);
+      text-align: center;
+    }
+    .img-card img {
+      width: 100%;
+      height: 120px;
+      object-fit: contain;
+      background: #fff;
+      border-radius: 4px;
+    }
+    .img-card-name {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin: 6px 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  </style>
+</head>
+<body>
+
+<div id="site-navbar"></div>
+
+<section class="hero hero-compact">
+  <h1>Image to PDF Converter (JPG / PNG)</h1>
+  <p>Convert photos, scanned receipts, and PNGs into a clean PDF document locally in your browser</p>
+</section>
+
+<div class="container">
+  <div class="ad-slot ad-slot-header">Advertisement Space &mdash; Header Banner (728x90 Responsive)</div>
+
+  <div class="page-with-sidebar">
+    <main>
+      <div class="card">
+        <div class="form-grid" style="margin-bottom: 16px;">
+          <div>
+            <label for="imgInput">Select Images (JPG, PNG, WebP)</label>
+            <input type="file" id="imgInput" accept="image/jpeg,image/png,image/webp" multiple onchange="addImages(this.files)" style="padding:7px;" />
+          </div>
+          <div>
+            <label for="pdfPageSize">Page Size</label>
+            <select id="pdfPageSize">
+              <option value="a4">A4 (210 &times; 297 mm)</option>
+              <option value="letter">US Letter (8.5 &times; 11 in)</option>
+            </select>
+          </div>
+          <div>
+            <label for="pdfOrient">Orientation</label>
+            <select id="pdfOrient">
+              <option value="portrait">Portrait</option>
+              <option value="landscape">Landscape</option>
+            </select>
+          </div>
+          <div>
+            <label for="pdfMargin">Margin (mm)</label>
+            <input type="number" id="pdfMargin" value="10" min="0" max="40" />
+          </div>
+        </div>
+
+        <div id="imgPreviewGrid" class="img-grid"></div>
+
+        <div class="btn-row">
+          <button class="btn" onclick="convertImagesToPdf()">Convert to PDF &amp; Download</button>
+          <button class="btn btn-secondary" onclick="clearImages()">Clear Images</button>
+        </div>
+        <div id="imgStatus" style="margin-top:10px; font-weight:600; font-size:0.9rem;"></div>
+      </div>
+
+      <div class="card editorial-card">
+        <h2>How to Convert JPG or PNG Images to PDF</h2>
+        <p>Sending multiple scanned invoices, ID proofs, or product photos as separate image attachments is messy. This browser-based Image to PDF converter combines all your JPG, PNG, or WebP files into one clean, printable PDF document without uploading them to any server.</p>
+        <ol>
+          <li>Select one or more JPG, PNG, or WebP images from your computer or phone.</li>
+          <li>Reorder images using the arrow buttons if needed.</li>
+          <li>Choose your preferred page size (A4 or US Letter), orientation, and page margin.</li>
+          <li>Click <strong>Convert to PDF &amp; Download</strong> to save the generated PDF immediately.</li>
+        </ol>
+
+        <h2>Frequently Asked Questions</h2>
+        <div class="faq-item">
+          <h3>Will my images be stretched or distorted?</h3>
+          <p>No. Each image is automatically scaled to fit within the page margins while preserving its original aspect ratio.</p>
+        </div>
+        <div class="faq-item">
+          <h3>Are my scanned documents private?</h3>
+          <p>Yes. Conversion runs 100% client-side in your browser using <code>jsPDF</code> and HTML5 Canvas.</p>
+        </div>
+      </div>
+    </main>
+
+    <aside>
+      <div class="ad-slot ad-slot-sidebar">
+        <div>Advertisement Space</div>
+        <div style="font-size:0.75rem; margin-top:4px;">300x250 / 300x600 Sidebar</div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div id="site-footer"></div>
+
+<script src="main.js"></script>
+<script>
+  let imageItems = [];
+
+  function addImages(files) {
+    Array.from(files).forEach(file => {
+      if (!file.type.startsWith('image/')) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const img = new Image();
+        img.onload = function () {
+          imageItems.push({
+            name: file.name,
+            dataUrl: e.target.result,
+            w: img.width,
+            h: img.height
+          });
+          renderImageGrid();
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function moveImg(idx, dir) {
+    const t = idx + dir;
+    if (t < 0 || t >= imageItems.length) return;
+    const tmp = imageItems[idx];
+    imageItems[idx] = imageItems[t];
+    imageItems[t] = tmp;
+    renderImageGrid();
+  }
+
+  function removeImg(idx) {
+    imageItems.splice(idx, 1);
+    renderImageGrid();
+  }
+
+  function clearImages() {
+    imageItems = [];
+    document.getElementById('imgStatus').textContent = '';
+    renderImageGrid();
+  }
+
+  function renderImageGrid() {
+    const grid = document.getElementById('imgPreviewGrid');
+    grid.innerHTML = '';
+    imageItems.forEach((item, idx) => {
+      const card = document.createElement('div');
+      card.className = 'img-card';
+      card.innerHTML = `
+        <img src="${item.dataUrl}" alt="${item.name}" />
+        <div class="img-card-name" title="${item.name}">${idx + 1}. ${item.name}</div>
+        <div style="display:flex; justify-content:center; gap:4px;">
+          <button class="btn btn-secondary btn-sm" onclick="moveImg(${idx}, -1)" ${idx === 0 ? 'disabled' : ''}>&larr;</button>
+          <button class="btn btn-secondary btn-sm" onclick="moveImg(${idx}, 1)" ${idx === imageItems.length - 1 ? 'disabled' : ''}>&rarr;</button>
+          <button class="btn btn-danger" style="padding:4px 8px;" onclick="removeImg(${idx})">&times;</button>
+        </div>
+      `;
+      grid.appendChild(card);
+    });
+  }
+
+  function toJpegDataUrl(dataUrl, w, h) {
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, w, h);
+    const img = new Image();
+    img.src = dataUrl;
+    ctx.drawImage(img, 0, 0, w, h);
+    return canvas.toDataURL('image/jpeg', 0.92);
+  }
+
+  function convertImagesToPdf() {
+    const status = document.getElementById('imgStatus');
+    if (!imageItems.length) {
+      status.className = 'error-msg';
+      status.textContent = 'Please select at least one image first.';
+      return;
+    }
+
+    const { jsPDF } = window.jspdf;
+    const format = document.getElementById('pdfPageSize').value;
+    const orientation = document.getElementById('pdfOrient').value;
+    const margin = Math.max(0, parseFloat(document.getElementById('pdfMargin').value) || 0);
+
+    const doc = new jsPDF({ orientation, unit: 'mm', format });
+    const pageW = doc.internal.pageSize.getWidth();
+    const pageH = doc.internal.pageSize.getHeight();
+    const maxW = pageW - margin * 2;
+    const maxH = pageH - margin * 2;
+
+    imageItems.forEach((item, idx) => {
+      if (idx > 0) doc.addPage();
+      const ratio = Math.min(maxW / item.w, maxH / item.h);
+      const drawW = item.w * ratio;
+      const drawH = item.h * ratio;
+      const x = (pageW - drawW) / 2;
+      const y = (pageH - drawH) / 2;
+      const jpegUrl = toJpegDataUrl(item.dataUrl, item.w, item.h);
+      doc.addImage(jpegUrl, 'JPEG', x, y, drawW, drawH);
+    });
+
+    doc.save('devship-images.pdf');
+    status.className = 'success-msg';
+    status.textContent = `Converted ${imageItems.length} image(s) into PDF!`;
+    window.showToast('PDF downloaded!');
+  }
+</script>
+</body>
+</html>

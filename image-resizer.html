@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Image Resizer &amp; Format Converter (JPG, PNG, WebP) - DevShip</title>
+  <meta name="description" content="Resize images by exact pixel dimensions, percentage, or social media presets and convert between JPG, PNG, and WebP locally in your browser." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<div id="site-navbar"></div>
+
+<section class="hero hero-compact">
+  <h1>Image Resizer &amp; Format Converter</h1>
+  <p>Resize photos to exact pixel dimensions or convert between JPG, PNG, and WebP 100% locally</p>
+</section>
+
+<div class="container">
+  <div class="ad-slot ad-slot-header">Advertisement Space &mdash; Header Banner (728x90 Responsive)</div>
+
+  <div class="page-with-sidebar">
+    <main>
+      <div class="card">
+        <div class="form-grid">
+          <div>
+            <label for="rsFile">Select Image</label>
+            <input type="file" id="rsFile" accept="image/*" onchange="loadResizeImg(event)" style="padding:7px;" />
+          </div>
+          <div>
+            <label for="rsPreset">Size Preset</label>
+            <select id="rsPreset" onchange="applyRsPreset()">
+              <option value="custom">Custom Dimensions</option>
+              <option value="1080,1080">Instagram Square (1080 &times; 1080)</option>
+              <option value="1280,720">YouTube Thumbnail (1280 &times; 720)</option>
+              <option value="800,600">Web Standard (800 &times; 600)</option>
+              <option value="200,230">Govt Form Photo (200 &times; 230 px)</option>
+              <option value="140,60">Signature Scan (140 &times; 60 px)</option>
+            </select>
+          </div>
+          <div>
+            <label for="rsWidth">Width (px)</label>
+            <input type="number" id="rsWidth" value="800" min="10" max="8000" oninput="onWidthChange()" />
+          </div>
+          <div>
+            <label for="rsHeight">Height (px)</label>
+            <input type="number" id="rsHeight" value="600" min="10" max="8000" oninput="onHeightChange()" />
+          </div>
+          <div>
+            <label for="rsFormat">Convert Format</label>
+            <select id="rsFormat">
+              <option value="image/jpeg">JPG</option>
+              <option value="image/png">PNG</option>
+              <option value="image/webp">WebP</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="margin-top:12px;">
+          <label style="display:inline-flex; align-items:center; gap:8px; font-weight:500; cursor:pointer;">
+            <input type="checkbox" id="lockRatio" checked style="width:auto;" /> Lock Aspect Ratio
+          </label>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn" onclick="resizeAndDownload()">Resize &amp; Download Image</button>
+        </div>
+        <div id="rsInfo" style="margin-top:10px; font-size:0.88rem; font-weight:600; color:var(--primary);"></div>
+
+        <div class="preview-box" id="rsPreviewBox" style="display:none;">
+          <img id="rsPreview" style="max-width:100%; max-height:320px;" alt="Resize preview" />
+        </div>
+      </div>
+
+      <div class="card editorial-card">
+        <h2>How to Resize Images &amp; Convert Formats</h2>
+        <p>Whether you need a 200&times;230 px photo and 140&times;60 px signature for an online application form, or want to convert heavy PNGs into fast WebP images for your website, this tool handles it in seconds inside your browser.</p>
+        <ol>
+          <li>Upload any JPG, PNG, WebP, or BMP image.</li>
+          <li>Pick a preset (like YouTube Thumbnail or Govt Form Photo) or type your custom Width and Height in pixels.</li>
+          <li>Choose your target output format (JPG, PNG, or WebP) and click <strong>Resize &amp; Download Image</strong>.</li>
+        </ol>
+
+        <h2>Frequently Asked Questions</h2>
+        <div class="faq-item">
+          <h3>What does "Lock Aspect Ratio" do?</h3>
+          <p>When checked, changing the width automatically calculates the proportional height so your image never looks stretched or squished.</p>
+        </div>
+        <div class="faq-item">
+          <h3>Are my images sent to any server?</h3>
+          <p>No. Resizing and format conversion happen locally using HTML5 Canvas.</p>
+        </div>
+      </div>
+    </main>
+
+    <aside>
+      <div class="ad-slot ad-slot-sidebar">
+        <div>Advertisement Space</div>
+        <div style="font-size:0.75rem; margin-top:4px;">300x250 / 300x600 Sidebar</div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div id="site-footer"></div>
+
+<script src="main.js"></script>
+<script>
+  let rsImg = null;
+  let origRatio = 1;
+  let rsBaseName = 'resized';
+
+  function loadResizeImg(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    rsBaseName = file.name.replace(/\.[^.]+$/, '');
+    const reader = new FileReader();
+    reader.onload = function (evt) {
+      const img = new Image();
+      img.onload = function () {
+        rsImg = img;
+        origRatio = img.width / img.height;
+        document.getElementById('rsWidth').value = img.width;
+        document.getElementById('rsHeight').value = img.height;
+        document.getElementById('rsInfo').textContent = `Original: ${img.width} \u00d7 ${img.height} px`;
+        document.getElementById('rsPreview').src = evt.target.result;
+        document.getElementById('rsPreviewBox').style.display = 'block';
+      };
+      img.src = evt.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function applyRsPreset() {
+    const val = document.getElementById('rsPreset').value;
+    if (val === 'custom') return;
+    const [w, h] = val.split(',').map(Number);
+    document.getElementById('lockRatio').checked = false;
+    document.getElementById('rsWidth').value = w;
+    document.getElementById('rsHeight').value = h;
+  }
+
+  function onWidthChange() {
+    if (!rsImg || !document.getElementById('lockRatio').checked) return;
+    const w = parseInt(document.getElementById('rsWidth').value, 10) || 1;
+    document.getElementById('rsHeight').value = Math.max(1, Math.round(w / origRatio));
+  }
+
+  function onHeightChange() {
+    if (!rsImg || !document.getElementById('lockRatio').checked) return;
+    const h = parseInt(document.getElementById('rsHeight').value, 10) || 1;
+    document.getElementById('rsWidth').value = Math.max(1, Math.round(h * origRatio));
+  }
+
+  function resizeAndDownload() {
+    if (!rsImg) {
+      window.showToast('Please select an image first.');
+      return;
+    }
+    const w = Math.max(1, parseInt(document.getElementById('rsWidth').value, 10) || rsImg.width);
+    const h = Math.max(1, parseInt(document.getElementById('rsHeight').value, 10) || rsImg.height);
+    const mime = document.getElementById('rsFormat').value;
+    const ext = mime.split('/')[1];
+
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    const ctx = c.getContext('2d');
+    if (mime === 'image/jpeg') {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, w, h);
+    }
+    ctx.drawImage(rsImg, 0, 0, w, h);
+
+    const a = document.createElement('a');
+    a.href = c.toDataURL(mime, 0.92);
+    a.download = `${rsBaseName}-${w}x${h}.${ext}`;
+    a.click();
+    window.showToast(`Downloaded ${w}\u00d7${h} ${ext.toUpperCase()}!`);
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Signature &amp; Stamp Background Cleaner (Transparent PNG) - DevShip</title>
+  <meta name="description" content="Remove grey or lined paper backgrounds from scanned signatures and rubber stamps. Export a crisp transparent PNG or clean white JPG locally in your browser." />
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .checker-bg {
+      background-image: linear-gradient(45deg, #e2e8f0 25%, transparent 25%),
+        linear-gradient(-45deg, #e2e8f0 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #e2e8f0 75%),
+        linear-gradient(-45deg, transparent 75%, #e2e8f0 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+      background-color: #ffffff;
+    }
+  </style>
+</head>
+<body>
+
+<div id="site-navbar"></div>
+
+<section class="hero hero-compact">
+  <h1>Signature &amp; Stamp Background Cleaner</h1>
+  <p>Remove paper shadows from phone-captured signatures and export crisp transparent PNGs</p>
+</section>
+
+<div class="container">
+  <div class="ad-slot ad-slot-header">Advertisement Space &mdash; Header Banner (728x90 Responsive)</div>
+
+  <div class="page-with-sidebar">
+    <main>
+      <div class="card">
+        <div class="form-grid">
+          <div>
+            <label for="sigFile">Upload Signature Photo</label>
+            <input type="file" id="sigFile" accept="image/*" onchange="loadSigImage(event)" style="padding:7px;" />
+          </div>
+          <div>
+            <label>Cleanup Threshold (<span id="thVal">165</span>)</label>
+            <input type="range" id="sigThresh" min="60" max="240" value="165" oninput="document.getElementById('thVal').textContent=this.value; cleanSignature();" />
+          </div>
+          <div>
+            <label for="inkColor">Ink Color</label>
+            <select id="inkColor" onchange="cleanSignature()">
+              <option value="original">Keep Original Ink</option>
+              <option value="#000000" selected>Crisp Pure Black</option>
+              <option value="#1d4ed8">Blue Ballpoint Ink</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn" onclick="downloadSig('png')">Download Transparent PNG</button>
+          <button class="btn btn-success" onclick="downloadSig('jpg')">Download Clean White JPG</button>
+        </div>
+
+        <div class="preview-box checker-bg">
+          <canvas id="sigCanvas" style="max-width:100%; max-height:300px;"></canvas>
+        </div>
+      </div>
+
+      <div class="card editorial-card">
+        <h2>How to Clean a Scanned Signature for Forms &amp; PDFs</h2>
+        <p>Photos of handwritten signatures taken with a phone camera always have a greyish or yellowish paper background that looks messy on digital PDFs, PAN/Passport portals, and company invoices. This tool uses pixel luminance thresholding on HTML5 Canvas to erase the paper background completely.</p>
+        <ol>
+          <li>Take a clear photo of your signature on plain white paper and upload it above.</li>
+          <li>Slide the <strong>Cleanup Threshold</strong> left or right until all paper shadows disappear while ink strokes stay solid.</li>
+          <li>Choose <strong>Transparent PNG</strong> (for placing onto PDFs/Word docs) or <strong>Clean White JPG</strong> (for online govt/exam forms).</li>
+        </ol>
+
+        <h2>Frequently Asked Questions</h2>
+        <div class="faq-item">
+          <h3>Is my handwritten signature uploaded anywhere?</h3>
+          <p>No. Every pixel is processed locally inside your browser and never leaves your device.</p>
+        </div>
+      </div>
+    </main>
+
+    <aside>
+      <div class="ad-slot ad-slot-sidebar">
+        <div>Advertisement Space</div>
+        <div style="font-size:0.75rem; margin-top:4px;">300x250 / 300x600 Sidebar</div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div id="site-footer"></div>
+
+<script src="main.js"></script>
+<script>
+  let sigImg = null;
+  let sigBase = 'signature';
+
+  function loadSigImage(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    sigBase = file.name.replace(/\.[^.]+$/, '');
+    const reader = new FileReader();
+    reader.onload = function (evt) {
+      const img = new Image();
+      img.onload = function () {
+        sigImg = img;
+        cleanSignature();
+      };
+      img.src = evt.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function hexToRgb(hex) {
+    const n = parseInt(hex.slice(1), 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+
+  function cleanSignature() {
+    if (!sigImg) return;
+    const c = document.getElementById('sigCanvas');
+    c.width = sigImg.width;
+    c.height = sigImg.height;
+    const ctx = c.getContext('2d');
+    ctx.drawImage(sigImg, 0, 0);
+
+    const imgData = ctx.getImageData(0, 0, c.width, c.height);
+    const d = imgData.data;
+    const thresh = parseInt(document.getElementById('sigThresh').value, 10);
+    const inkMode = document.getElementById('inkColor').value;
+    const inkRgb = inkMode !== 'original' ? hexToRgb(inkMode) : null;
+
+    for (let i = 0; i < d.length; i += 4) {
+      const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+      if (lum > thresh) {
+        d[i + 3] = 0;
+      } else if (inkRgb) {
+        d[i] = inkRgb[0];
+        d[i + 1] = inkRgb[1];
+        d[i + 2] = inkRgb[2];
+        d[i + 3] = 255;
+      }
+    }
+    ctx.putImageData(imgData, 0, 0);
+  }
+
+  function downloadSig(type) {
+    if (!sigImg) {
+      window.showToast('Please upload a signature image first.');
+      return;
+    }
+    const c = document.getElementById('sigCanvas');
+    const a = document.createElement('a');
+    if (type === 'png') {
+      a.href = c.toDataURL('image/png');
+      a.download = `${sigBase}-transparent.png`;
+    } else {
+      const w = document.createElement('canvas');
+      w.width = c.width;
+      w.height = c.height;
+      const wctx = w.getContext('2d');
+      wctx.fillStyle = '#ffffff';
+      wctx.fillRect(0, 0, w.width, w.height);
+      wctx.drawImage(c, 0, 0);
+      a.href = w.toDataURL('image/jpeg', 0.95);
+      a.download = `${sigBase}-clean.jpg`;
+    }
+    a.click();
+    window.showToast('Signature downloaded!');
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PDF to Image Converter (PDF to PNG / JPG) - DevShip Utility Suite</title>
+  <meta name="description" content="Convert PDF pages into high-resolution PNG or JPG images directly in your browser. Preview every page and download images with zero server uploads." />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <style>
+    .page-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 16px;
+      margin-top: 18px;
+    }
+    .page-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      background: var(--bg);
+      text-align: center;
+    }
+    .page-card canvas {
+      width: 100%;
+      height: auto;
+      border: 1px solid var(--border-strong);
+      background: #fff;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body>
+
+<div id="site-navbar"></div>
+
+<section class="hero hero-compact">
+  <h1>PDF to Image Converter (PNG / JPG)</h1>
+  <p>Render every PDF page as a crisp PNG or JPG image locally in your browser</p>
+</section>
+
+<div class="container">
+  <div class="ad-slot ad-slot-header">Advertisement Space &mdash; Header Banner (728x90 Responsive)</div>
+
+  <div class="page-with-sidebar">
+    <main>
+      <div class="card">
+        <div class="form-grid">
+          <div>
+            <label for="pdfToImgFile">Select PDF File</label>
+            <input type="file" id="pdfToImgFile" accept="application/pdf,.pdf" onchange="renderPdfPages()" style="padding:7px;" />
+          </div>
+          <div>
+            <label for="imgFormat">Output Format</label>
+            <select id="imgFormat">
+              <option value="png">PNG (Lossless / Crisp Text)</option>
+              <option value="jpeg">JPG (Smaller File Size)</option>
+            </select>
+          </div>
+          <div>
+            <label for="renderScale">Resolution Scale</label>
+            <select id="renderScale" onchange="renderPdfPages()">
+              <option value="1.5">Standard (1.5x)</option>
+              <option value="2" selected>High Res (2x)</option>
+              <option value="3">Print Quality (3x)</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="pdfImgStatus" style="margin-top:12px; font-weight:600; font-size:0.9rem;"></div>
+        <div id="pagesGrid" class="page-grid"></div>
+      </div>
+
+      <div class="card editorial-card">
+        <h2>How to Convert PDF Pages to PNG or JPG</h2>
+        <p>Converting PDF pages into images makes it easy to embed shipping labels, certificates, or document previews into presentations, WhatsApp messages, or web pages. Powered by Mozilla's <code>PDF.js</code>, this tool renders every page directly on your device.</p>
+        <ol>
+          <li>Choose your PDF file using the file picker above.</li>
+          <li>Select <strong>PNG</strong> for crisp text/diagrams or <strong>JPG</strong> for smaller photo-style files, and pick your desired resolution scale.</li>
+          <li>Click <strong>Download</strong> under any page to save it immediately.</li>
+        </ol>
+
+        <h2>Frequently Asked Questions</h2>
+        <div class="faq-item">
+          <h3>Which format is better: PNG or JPG?</h3>
+          <p>Use <strong>PNG</strong> for invoices, barcodes, and text-heavy pages because it is lossless. Use <strong>JPG</strong> when you need smaller file sizes.</p>
+        </div>
+        <div class="faq-item">
+          <h3>Are my PDF pages uploaded to a cloud server?</h3>
+          <p>No. Rendering is done completely locally inside your browser using HTML5 Canvas.</p>
+        </div>
+      </div>
+    </main>
+
+    <aside>
+      <div class="ad-slot ad-slot-sidebar">
+        <div>Advertisement Space</div>
+        <div style="font-size:0.75rem; margin-top:4px;">300x250 / 300x600 Sidebar</div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div id="site-footer"></div>
+
+<script src="main.js"></script>
+<script>
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+  async function renderPdfPages() {
+    const fileInput = document.getElementById('pdfToImgFile');
+    const file = fileInput.files[0];
+    if (!file) return;
+
+    const status = document.getElementById('pdfImgStatus');
+    const grid = document.getElementById('pagesGrid');
+    const scale = parseFloat(document.getElementById('renderScale').value) || 2;
+    const baseName = file.name.replace(/\.pdf$/i, '');
+
+    grid.innerHTML = '';
+    status.className = 'success-msg';
+    status.textContent = 'Rendering PDF pages...';
+
+    try {
+      const arrayBuf = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: arrayBuf }).promise;
+      status.textContent = `Rendered ${pdf.numPages} page(s) from "${file.name}"`;
+
+      for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+        const page = await pdf.getPage(pageNum);
+        const viewport = page.getViewport({ scale });
+        const canvas = document.createElement('canvas');
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+        const ctx = canvas.getContext('2d');
+        await page.render({ canvasContext: ctx, viewport }).promise;
+
+        const card = document.createElement('div');
+        card.className = 'page-card';
+        const label = document.createElement('div');
+        label.style.fontWeight = '600';
+        label.style.margin = '8px 0';
+        label.textContent = `Page ${pageNum} (${Math.round(viewport.width)} \u00d7 ${Math.round(viewport.height)} px)`;
+
+        const btn = document.createElement('button');
+        btn.className = 'btn btn-success btn-sm';
+        btn.textContent = 'Download Image';
+        btn.onclick = function () {
+          const fmt = document.getElementById('imgFormat').value;
+          const mime = fmt === 'png' ? 'image/png' : 'image/jpeg';
+          const a = document.createElement('a');
+          a.href = canvas.toDataURL(mime, 0.92);
+          a.download = `${baseName}-page-${pageNum}.${fmt}`;
+          a.click();
+          window.showToast(`Page ${pageNum} downloaded!`);
+        };
+
+        card.appendChild(canvas);
+        card.appendChild(label);
+        card.appendChild(btn);
+        grid.appendChild(card);
+      }
+    } catch (err) {
+      status.className = 'error-msg';
+      status.textContent = 'Could not render PDF: ' + err.message;
+    }
+  }
+</script>
+</body>
+</html>

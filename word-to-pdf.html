@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Word to PDF Converter Online Free (.DOCX to PDF) - DevShip</title>
+  <meta name="description" content="Convert Microsoft Word (.docx) documents into clean PDF files directly in your browser using Mammoth.js and jsPDF with zero server uploads." />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/mammoth@1.6.0/mammoth.browser.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <style>
+    .doc-preview {
+      background: #fff;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 24px;
+      margin-top: 16px;
+      min-height: 220px;
+      max-height: 480px;
+      overflow-y: auto;
+      line-height: 1.65;
+    }
+    .doc-preview table { margin: 12px 0; }
+  </style>
+</head>
+<body>
+
+<div id="site-navbar"></div>
+
+<section class="hero hero-compact">
+  <h1>Word to PDF Converter (.DOCX)</h1>
+  <p>Convert Microsoft Word (.docx) files into clean, printable PDF documents in your browser</p>
+</section>
+
+<div class="container">
+  <div class="ad-slot ad-slot-header">Advertisement Space &mdash; Header Banner (728x90 Responsive)</div>
+
+  <div class="page-with-sidebar">
+    <main>
+      <div class="card">
+        <div class="form-grid">
+          <div>
+            <label for="w2pFile">Select Word File (.docx)</label>
+            <input type="file" id="w2pFile" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onchange="loadDocx(event)" style="padding:7px;" />
+          </div>
+          <div class="btn-row" style="margin-top:0;">
+            <button class="btn" onclick="exportWordToPdf()">Download PDF</button>
+            <button class="btn btn-secondary" onclick="window.print()">Print as PDF</button>
+          </div>
+        </div>
+
+        <div id="w2pStatus" style="margin-top:12px; font-weight:600; font-size:0.9rem;"></div>
+        <div id="docPreview" class="doc-preview">
+          <span style="color:var(--text-light);">Upload a .docx file to preview and convert it to PDF...</span>
+        </div>
+      </div>
+
+      <div class="card editorial-card">
+        <h2>How to Convert Word (.DOCX) to PDF Locally</h2>
+        <p>Sharing resumes, letters, or agreements in <code>.docx</code> format can cause layout shifts across different devices. Converting to PDF locks in formatting. This tool reads your <code>.docx</code> file locally using <code>Mammoth.js</code> and exports a clean PDF.</p>
+        <ol>
+          <li>Choose a <code>.docx</code> file from your device.</li>
+          <li>Preview the rendered headings, paragraphs, and lists.</li>
+          <li>Click <strong>Download PDF</strong> (or <strong>Print as PDF</strong> for browser-native vector print).</li>
+        </ol>
+
+        <h2>Frequently Asked Questions</h2>
+        <div class="faq-item">
+          <h3>Are my Word documents uploaded to a server?</h3>
+          <p>No. All parsing and PDF generation happen inside your browser.</p>
+        </div>
+      </div>
+    </main>
+
+    <aside>
+      <div class="ad-slot ad-slot-sidebar">
+        <div>Advertisement Space</div>
+        <div style="font-size:0.75rem; margin-top:4px;">300x250 / 300x600 Sidebar</div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div id="site-footer"></div>
+
+<script src="main.js"></script>
+<script>
+  let w2pBaseName = 'document';
+  let plainTextLines = [];
+
+  async function loadDocx(e) {
+    const file = e.target.files[0];
+    const status = document.getElementById('w2pStatus');
+    const preview = document.getElementById('docPreview');
+    if (!file) return;
+
+    w2pBaseName = file.name.replace(/\.docx$/i, '');
+    status.className = 'success-msg';
+    status.textContent = 'Reading Word document...';
+
+    try {
+      const buf = await file.arrayBuffer();
+      const res = await mammoth.convertToHtml({ arrayBuffer: buf });
+      preview.innerHTML = res.value || '<p>(Empty document)</p>';
+      const txtRes = await mammoth.extractRawText({ arrayBuffer: buf });
+      plainTextLines = (txtRes.value || '').split(/\r?\n/);
+      status.textContent = `Loaded "${file.name}". Ready to download as PDF.`;
+    } catch (err) {
+      status.className = 'error-msg';
+      status.textContent = 'Could not read .docx file: ' + err.message;
+    }
+  }
+
+  function exportWordToPdf() {
+    if (!plainTextLines.length) {
+      window.showToast('Please select a .docx file first.');
+      return;
+    }
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+    const margin = 15;
+    const maxW = doc.internal.pageSize.getWidth() - margin * 2;
+    const pageH = doc.internal.pageSize.getHeight();
+    let y = margin + 4;
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(11);
+
+    plainTextLines.forEach(line => {
+      if (!line.trim()) {
+        y += 5;
+        return;
+      }
+      const wrapped = doc.splitTextToSize(line, maxW);
+      wrapped.forEach(wLine => {
+        if (y > pageH - margin) {
+          doc.addPage();
+          y = margin + 4;
+        }
+        doc.text(wLine, margin, y);
+        y += 6;
+      });
+    });
+
+    doc.save(w2pBaseName + '.pdf');
+    window.showToast('PDF downloaded!');
+  }
+</script>
+</body>
+</html>

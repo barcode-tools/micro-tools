@@ -17,7 +17,7 @@
   <div class="hero-badges">
     <span class="hero-pill">100% Client-Side Processing</span>
     <span class="hero-pill">Zero Server Uploads</span>
-    <span class="hero-pill">10 Free Micro-Tools</span>
+    <span class="hero-pill">30 Free Micro-Tools</span>
     <span class="hero-pill">No Sign-Up Required</span>
   </div>
 </section>
@@ -26,19 +26,160 @@
   <div class="ad-slot ad-slot-header">Advertisement Space &mdash; Header Banner (728x90 Responsive)</div>
 
   <div class="search-bar">
-    <input type="text" id="toolSearch" class="search-input" placeholder="Search tools (e.g., Barcode, ZPL, CBM, SQL, JWT, Regex)..." oninput="filterTools()" />
+    <input type="text" id="toolSearch" class="search-input" placeholder="Search 30+ tools (e.g., PDF, Passport, QR, Signature, ZPL, CBM, JSON, SQL, UUID)..." oninput="filterTools()" />
+  </div>
+  <div id="recentToolsBar" class="recent-bar" style="display:none;"></div>
+
+  <!-- Category C: PDF Tools (iLovePDF-Style) -->
+  <div class="section-header">
+    <h2 class="section-title">PDF Tools (Merge, Split, Compress &amp; Convert)</h2>
+    <span style="font-size:0.86rem; color:var(--text-muted);">11 Tools</span>
+  </div>
+  <div class="grid-tools" id="pdfGrid">
+    <a class="tool-card" href="pdf-merge.html" data-keywords="pdf merge combine join multiple files">
+      <span class="badge" style="background:#fef2f2; color:#dc2626;">PDF / Merge</span>
+      <h3>Merge PDF</h3>
+      <p>Combine multiple PDF documents into one file in the exact order you want, 100% locally.</p>
+      <span class="tool-card-footer">Open Tool &rarr;</span>
+    </a>
+
+    <a class="tool-card" href="pdf-split.html" data-keywords="pdf split extract pages range burst">
+      <span class="badge" style="background:#fef2f2; color:#dc2626;">PDF / Split</span>
+      <h3>Split PDF</h3>
+      <p>Extract specific page ranges (e.g., 1-3, 5) or split every page into separate PDF files.</p>
+      <span class="tool-card-footer">Open Tool &rarr;</span>
+    </a>
+
+    <a class="tool-card" href="pdf-compress.html" data-keywords="pdf compress reduce file size optimize">
+      <span class="badge" style="background:#ecfdf5; color:#047857;">Optimize</span>
+      <h3>Compress PDF</h3>
+      <p>Reduce PDF file size in your browser while balancing visual quality for email and portals.</p>
+      <span class="tool-card-footer">Open Tool &rarr;</span>
+    </a>
+
+    <a class="tool-card" href="pdf-to-word.html" data-keywords="pdf to word doc docx extract text">
+      <span class="badge" style="background:#eff6ff; color:#1d4ed8;">Word</span>
+      <h3>PDF to Word</h3>
+      <p>Extract text and paragraphs from any PDF into an editable Microsoft Word (.doc) document.</p>
+      <span class="tool-card-footer">Open Tool &rarr;</span>
+    </a>
+
+    <a class="tool-card" href="pdf-to-excel.html" data-keywords="pdf to excel xlsx csv table extract">
+      <span class="badge" style="background:#ecfdf5; color:#047857;">Excel</span>
+      <h3>PDF to Excel</h3>
+      <p>Extract tabular rows and columns from PDFs into Excel (.xlsx) or CSV spreadsheets.</p>
+      <span class="tool-card-footer">Open Tool &rarr;</span>
+    </a>
+
+    <a class="tool-card" href="pdf-to-ppt.html" data-keywords="pdf to powerpoint ppt pptx slides">
+      <span class="badge" style="background:#fff7ed; color:#c2410c;">PowerPoint</span>
+      <h3>PDF to PowerPoint</h3>
+      <p>Turn every PDF page into a crisp 16:9 or 4:3 PowerPoint (.pptx) presentation slide.</p>
+      <span class="tool-card-footer">Open Tool &rarr;</span>
+    </a>
+
+    <a class="tool-card" href="word-to-pdf.html" data-keywords="word docx to pdf converter">
+      <span class="badge" style="background:#eff6ff; color:#1d4ed8;">Word</span>
+      <h3>Word to PDF</h3>
+      <p>Convert Microsoft Word (.docx) documents into clean, printable PDF files locally.</p>
+      <span class="tool-card-footer">Open Tool &rarr;</span>
+    </a>
+
+    <a class="tool-card" href="excel-to-pdf.html" data-keywords="excel xlsx csv to pdf converter table">
+      <span class="badge" style="background:#ecfdf5; color:#047857;">Excel</span>
+      <h3>Excel to PDF</h3>
+      <p>Convert Excel (.xlsx, .xls) and CSV spreadsheets into formatted multi-page PDF tables.</p>
+      <span class="tool-card-footer">Open Tool &rarr;</span>
+    </a>
+
+    <a class="tool-card" href="image-to-pdf.html" data-keywords="jpg png webp image to pdf converter">
+      <span class="badge" style="background:#fefce8; color:#a16207;">Convert</span>
+      <h3>JPG / Image to PDF</h3>
+      <p>Convert JPG, PNG, and WebP photos or scans into a clean A4 or Letter PDF document.</p>
+      <span class="tool-card-footer">Open Tool &rarr;</span>
+    </a>
+
+    <a class="tool-card" href="pdf-to-image.html" data-keywords="pdf to png jpg image converter render">
+      <span class="badge" style="background:#fefce8; color:#a16207;">Convert</span>
+      <h3>PDF to JPG / PNG</h3>
+      <p>Render every PDF page as a high-resolution PNG or JPG image directly in your browser.</p>
+      <span class="tool-card-footer">Open Tool &rarr;</span>
+    </a>
+
+    <a class="tool-card" href="pdf-organize.html" data-keywords="edit pdf rotate organize reorder delete watermark page numbers">
+      <span class="badge" style="background:#fdf2f8; color:#be185d;">Edit PDF</span>
+      <h3>Edit, Rotate &amp; Watermark PDF</h3>
+      <p>Rotate sideways scans, reorder or delete pages, and stamp custom watermarks or page numbers.</p>
+      <span class="tool-card-footer">Open Tool &rarr;</span>
+    </a>
+  </div>
+
+  <!-- Category D: Image & Photo Tools -->
+  <div class="section-header">
+    <h2 class="section-title">Image &amp; Photo Tools (Crop, Compress &amp; Passport Maker)</h2>
+    <span style="font-size:0.86rem; color:var(--text-muted);">6 Tools</span>
+  </div>
+  <div class="grid-tools" id="imageGrid">
+    <a class="tool-card" href="image-crop.html" data-keywords="image crop rotate flip aspect ratio 1:1 16:9">
+      <span class="badge" style="background:#f3e8ff; color:#7e22ce;">Crop</span>
+      <h3>Image Crop &amp; Rotate</h3>
+      <p>Drag to crop, lock 1:1 or 16:9 aspect ratios, rotate 90&deg;, or flip JPG/PNG/WebP images locally.</p>
+      <span class="tool-card-footer">Open Tool &rarr;</span>
+    </a>
+
+    <a class="tool-card" href="image-compressor.html" data-keywords="image compress reduce size kb mb target 50kb 100kb">
+      <span class="badge" style="background:#f3e8ff; color:#7e22ce;">Compress</span>
+      <h3>Image Size Reducer (KB)</h3>
+      <p>Compress JPG, PNG &amp; WebP images under 20KB, 50KB, or 100KB for exam forms and websites.</p>
+      <span class="tool-card-footer">Open Tool &rarr;</span>
+    </a>
+
+    <a class="tool-card" href="passport-photo-maker.html" data-keywords="passport size photo maker 35x45 2x2 pan card 4x6 a4 print sheet">
+      <span class="badge" style="background:#f3e8ff; color:#7e22ce;">Passport</span>
+      <h3>Passport Size Photo Maker</h3>
+      <p>Create 35&times;45mm, 2&times;2 inch &amp; PAN Card photos and printable 4&times;6 / A4 sheets in seconds.</p>
+      <span class="tool-card-footer">Open Tool &rarr;</span>
+    </a>
+
+    <a class="tool-card" href="image-resizer.html" data-keywords="image resize pixels width height convert jpg png webp">
+      <span class="badge" style="background:#f3e8ff; color:#7e22ce;">Resize</span>
+      <h3>Image Resizer &amp; Converter</h3>
+      <p>Resize images to exact pixel dimensions or presets and convert between JPG, PNG, and WebP.</p>
+      <span class="tool-card-footer">Open Tool &rarr;</span>
+    </a>
+
+    <a class="tool-card" href="image-filters.html" data-keywords="image filter brightness contrast grayscale watermark editor">
+      <span class="badge" style="background:#f3e8ff; color:#7e22ce;">Edit</span>
+      <h3>Image Filters &amp; Watermark</h3>
+      <p>Adjust brightness, contrast, saturation, B&amp;W filters, and stamp custom text watermarks.</p>
+      <span class="tool-card-footer">Open Tool &rarr;</span>
+    </a>
+
+    <a class="tool-card" href="signature-cleaner.html" data-keywords="signature stamp background remover transparent png clean white jpg">
+      <span class="badge" style="background:#f3e8ff; color:#7e22ce;">Signature</span>
+      <h3>Signature Background Cleaner</h3>
+      <p>Remove paper shadows from scanned signatures and export crisp transparent PNGs or white JPGs.</p>
+      <span class="tool-card-footer">Open Tool &rarr;</span>
+    </a>
   </div>
 
   <!-- Category A: Barcode & Shipping Tools -->
   <div class="section-header">
     <h2 class="section-title">Barcode &amp; Shipping Tools (Logistics / AIDC)</h2>
-    <span style="font-size:0.86rem; color:var(--text-muted);">5 Tools</span>
+    <span style="font-size:0.86rem; color:var(--text-muted);">6 Tools</span>
   </div>
   <div class="grid-tools" id="shippingGrid">
     <a class="tool-card" href="barcode-generator.html" data-keywords="barcode code128 ean13 upc code39 png label">
       <span class="badge">AIDC / Labels</span>
       <h3>Free Barcode Generator</h3>
       <p>Generate printable Code 128, EAN-13, UPC-A, and Code 39 barcodes and download instant PNG images.</p>
+      <span class="tool-card-footer">Open Tool &rarr;</span>
+    </a>
+
+    <a class="tool-card" href="qr-generator.html" data-keywords="qr code generator url wifi upi payment vcard color png">
+      <span class="badge">QR Code</span>
+      <h3>Custom QR Code Generator</h3>
+      <p>Create custom colored QR codes for URLs, Wi-Fi login, UPI payments, and vCards with PNG download.</p>
       <span class="tool-card-footer">Open Tool &rarr;</span>
     </a>
 
@@ -74,13 +215,13 @@
   <!-- Category B: Developer Utilities -->
   <div class="section-header">
     <h2 class="section-title">Developer Utilities (Engineering &amp; Database)</h2>
-    <span style="font-size:0.86rem; color:var(--text-muted);">5 Tools</span>
+    <span style="font-size:0.86rem; color:var(--text-muted);">6 Tools</span>
   </div>
   <div class="grid-tools" id="devGrid">
-    <a class="tool-card" href="json-to-csharp-sql.html" data-keywords="json csharp c# poco sql server create table ddl">
-      <span class="badge badge-green">.NET / SQL</span>
-      <h3>JSON to C# &amp; SQL Generator</h3>
-      <p>Convert any JSON payload into C# POCO classes or SQL Server CREATE TABLE DDL scripts with one click.</p>
+    <a class="tool-card" href="json-to-csharp-sql.html" data-keywords="json xml csharp c# java python dart typescript sql poco create table ddl">
+      <span class="badge badge-green">.NET / Multi-Lang</span>
+      <h3>JSON / XML to C#, Java, Python, Dart &amp; SQL</h3>
+      <p>Convert JSON or XML into C#, Java, Python, Dart, TypeScript, or SQL tables, plus C# to JSON &amp; ZIP export.</p>
       <span class="tool-card-footer">Open Tool &rarr;</span>
     </a>
 
@@ -109,6 +250,20 @@
       <span class="badge badge-green">Validation</span>
       <h3>Regex Tester &amp; Pattern Reference</h3>
       <p>Test JavaScript regular expressions in real time with match highlighting and Indian GSTIN/Email/Barcode presets.</p>
+      <span class="tool-card-footer">Open Tool &rarr;</span>
+    </a>
+
+    <a class="tool-card" href="json-formatter.html" data-keywords="json formatter validator minify diff compare tree">
+      <span class="badge badge-green">JSON / Diff</span>
+      <h3>JSON Formatter &amp; Diff Checker</h3>
+      <p>Beautify, validate, sort keys, minify, and compare two JSON payloads side by side locally.</p>
+      <span class="tool-card-footer">Open Tool &rarr;</span>
+    </a>
+
+    <a class="tool-card" href="password-hash-uuid.html" data-keywords="password generator uuid v4 sha256 sha512 hash crypto">
+      <span class="badge badge-green">Security</span>
+      <h3>Password, UUID &amp; Hash Generator</h3>
+      <p>Generate secure passwords, bulk UUID v4 IDs, and SHA-256 / SHA-512 hashes via Web Crypto API.</p>
       <span class="tool-card-footer">Open Tool &rarr;</span>
     </a>
   </div>
@@ -148,6 +303,18 @@
       card.style.display = text.includes(q) ? 'flex' : 'none';
     });
   }
+
+  window.addEventListener('DOMContentLoaded', function () {
+    try {
+      const recents = JSON.parse(localStorage.getItem('devship_recents') || '[]');
+      const bar = document.getElementById('recentToolsBar');
+      if (recents.length && bar) {
+        bar.style.display = 'flex';
+        bar.innerHTML = '<span style="font-size:0.84rem; font-weight:600; color:var(--text-muted);">Recently Used:</span>' +
+          recents.map(r => `<a class="recent-chip" href="${r.href}">${r.title}</a>`).join('');
+      }
+    } catch (e) {}
+  });
 </script>
 </body>
 </html>

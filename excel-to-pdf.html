@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Excel to PDF Converter Online Free (.XLSX / .CSV to PDF) - DevShip</title>
+  <meta name="description" content="Convert Excel (.xlsx, .xls) and CSV spreadsheets into formatted multi-page PDF tables directly in your browser with zero server uploads." />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+</head>
+<body>
+
+<div id="site-navbar"></div>
+
+<section class="hero hero-compact">
+  <h1>Excel to PDF Converter (.XLSX / .CSV)</h1>
+  <p>Convert Excel spreadsheets into clean, structured PDF tables locally in your browser</p>
+</section>
+
+<div class="container">
+  <div class="ad-slot ad-slot-header">Advertisement Space &mdash; Header Banner (728x90 Responsive)</div>
+
+  <div class="page-with-sidebar">
+    <main>
+      <div class="card">
+        <div class="form-grid">
+          <div>
+            <label for="x2pFile">Select Excel / CSV File</label>
+            <input type="file" id="x2pFile" accept=".xlsx,.xls,.csv" onchange="loadExcelFile(event)" style="padding:7px;" />
+          </div>
+          <div>
+            <label for="x2pOrient">PDF Orientation</label>
+            <select id="x2pOrient">
+              <option value="landscape" selected>Landscape (Best for Wide Tables)</option>
+              <option value="portrait">Portrait</option>
+            </select>
+          </div>
+          <div class="btn-row" style="margin-top:0;">
+            <button class="btn" onclick="exportExcelToPdf()">Convert to PDF &amp; Download</button>
+          </div>
+        </div>
+
+        <div id="x2pStatus" style="margin-top:12px; font-weight:600; font-size:0.9rem;"></div>
+        <div class="table-wrap" style="max-height:380px; overflow:auto;">
+          <table id="x2pPreviewTable"></table>
+        </div>
+      </div>
+
+      <div class="card editorial-card">
+        <h2>How to Convert Excel Spreadsheets to PDF</h2>
+        <p>Printing wide Excel sheets often cuts off columns across multiple pages. This browser-based Excel to PDF converter uses <code>SheetJS</code> and <code>jsPDF-AutoTable</code> to auto-fit your spreadsheet columns cleanly onto A4 Landscape or Portrait pages.</p>
+        <ol>
+          <li>Select any <code>.xlsx</code>, <code>.xls</code>, or <code>.csv</code> file from your computer.</li>
+          <li>Preview the parsed rows and choose Landscape or Portrait orientation.</li>
+          <li>Click <strong>Convert to PDF &amp; Download</strong> to save the formatted PDF table.</li>
+        </ol>
+
+        <h2>Frequently Asked Questions</h2>
+        <div class="faq-item">
+          <h3>Are my spreadsheets uploaded to any server?</h3>
+          <p>No. All spreadsheet parsing and PDF table rendering happen 100% locally in your browser.</p>
+        </div>
+      </div>
+    </main>
+
+    <aside>
+      <div class="ad-slot ad-slot-sidebar">
+        <div>Advertisement Space</div>
+        <div style="font-size:0.75rem; margin-top:4px;">300x250 / 300x600 Sidebar</div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div id="site-footer"></div>
+
+<script src="main.js"></script>
+<script>
+  let sheetRows = [];
+  let x2pBaseName = 'spreadsheet';
+
+  async function loadExcelFile(e) {
+    const file = e.target.files[0];
+    const status = document.getElementById('x2pStatus');
+    const tbl = document.getElementById('x2pPreviewTable');
+    if (!file) return;
+
+    x2pBaseName = file.name.replace(/\.(xlsx|xls|csv)$/i, '');
+    tbl.innerHTML = '';
+    status.className = 'success-msg';
+    status.textContent = 'Reading spreadsheet...';
+
+    try {
+      const buf = await file.arrayBuffer();
+      const wb = XLSX.read(buf, { type: 'array' });
+      const firstSheet = wb.Sheets[wb.SheetNames[0]];
+      sheetRows = XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: '' });
+
+      sheetRows.slice(0, 60).forEach((row, rIdx) => {
+        const tr = document.createElement('tr');
+        row.forEach(cell => {
+          const el = document.createElement(rIdx === 0 ? 'th' : 'td');
+          el.textContent = cell;
+          tr.appendChild(el);
+        });
+        tbl.appendChild(tr);
+      });
+
+      status.textContent = `Loaded "${file.name}" (${sheetRows.length} rows from sheet "${wb.SheetNames[0]}").`;
+    } catch (err) {
+      status.className = 'error-msg';
+      status.textContent = 'Failed to parse spreadsheet: ' + err.message;
+    }
+  }
+
+  function exportExcelToPdf() {
+    if (!sheetRows.length) {
+      window.showToast('Please select an Excel or CSV file first.');
+      return;
+    }
+    const { jsPDF } = window.jspdf;
+    const orient = document.getElementById('x2pOrient').value;
+    const doc = new jsPDF({ orientation: orient, unit: 'mm', format: 'a4' });
+
+    doc.autoTable({
+      head: [sheetRows[0].map(String)],
+      body: sheetRows.slice(1).map(r => r.map(String)),
+      styles: { fontSize: 8, cellPadding: 2.5 },
+      headStyles: { fillColor: [37, 99, 235] },
+      margin: { top: 14, left: 10, right: 10 }
+    });
+
+    doc.save(x2pBaseName + '.pdf');
+    window.showToast('Excel converted to PDF!');
+  }
+</script>
+</body>
+</html>

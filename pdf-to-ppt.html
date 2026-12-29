@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PDF to PowerPoint Converter Online Free (.PPTX) - DevShip</title>
+  <meta name="description" content="Convert PDF pages into editable PowerPoint (.pptx) presentation slides directly in your browser using PDF.js and PptxGenJS." />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
+</head>
+<body>
+
+<div id="site-navbar"></div>
+
+<section class="hero hero-compact">
+  <h1>PDF to PowerPoint Converter (.PPTX)</h1>
+  <p>Turn every PDF page into a crisp 16:9 or 4:3 PowerPoint (.pptx) slide locally in your browser</p>
+</section>
+
+<div class="container">
+  <div class="ad-slot ad-slot-header">Advertisement Space &mdash; Header Banner (728x90 Responsive)</div>
+
+  <div class="page-with-sidebar">
+    <main>
+      <div class="card">
+        <div class="form-grid">
+          <div>
+            <label for="p2pFile">Select PDF File</label>
+            <input type="file" id="p2pFile" accept="application/pdf,.pdf" style="padding:7px;" />
+          </div>
+          <div>
+            <label for="slideLayout">Slide Aspect Ratio</label>
+            <select id="slideLayout">
+              <option value="LAYOUT_16x9" selected>Widescreen 16:9</option>
+              <option value="LAYOUT_4x3">Standard 4:3</option>
+            </select>
+          </div>
+          <div class="btn-row" style="margin-top:0;">
+            <button class="btn" onclick="convertPdfToPptx()">Convert to .PPTX &amp; Download</button>
+          </div>
+        </div>
+        <div id="p2pStatus" style="margin-top:12px; font-weight:600; font-size:0.9rem;"></div>
+      </div>
+
+      <div class="card editorial-card">
+        <h2>How to Convert PDF to PowerPoint (.PPTX)</h2>
+        <p>Need to present a PDF report or pitch deck inside Microsoft PowerPoint or Google Slides? This client-side converter renders each PDF page at high resolution and builds a genuine <code>.pptx</code> presentation file locally using <code>PDF.js</code> and <code>PptxGenJS</code>.</p>
+        <ol>
+          <li>Select your PDF document using the file picker above.</li>
+          <li>Choose Widescreen 16:9 or Standard 4:3 slide layout.</li>
+          <li>Click <strong>Convert to .PPTX &amp; Download</strong> to generate your PowerPoint deck.</li>
+        </ol>
+
+        <h2>Frequently Asked Questions</h2>
+        <div class="faq-item">
+          <h3>Are my PDF slides uploaded to any server?</h3>
+          <p>No. Slide rendering and <code>.pptx</code> packaging happen 100% locally in your browser.</p>
+        </div>
+      </div>
+    </main>
+
+    <aside>
+      <div class="ad-slot ad-slot-sidebar">
+        <div>Advertisement Space</div>
+        <div style="font-size:0.75rem; margin-top:4px;">300x250 / 300x600 Sidebar</div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div id="site-footer"></div>
+
+<script src="main.js"></script>
+<script>
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+  async function convertPdfToPptx() {
+    const file = document.getElementById('p2pFile').files[0];
+    const status = document.getElementById('p2pStatus');
+    if (!file) {
+      status.className = 'error-msg';
+      status.textContent = 'Please select a PDF file first.';
+      return;
+    }
+
+    status.className = 'success-msg';
+    status.textContent = 'Converting PDF pages into PowerPoint slides...';
+
+    try {
+      const buf = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+      const pptx = new PptxGenJS();
+      const layout = document.getElementById('slideLayout').value;
+      pptx.layout = layout;
+
+      const slideW = layout === 'LAYOUT_16x9' ? 10 : 10;
+      const slideH = layout === 'LAYOUT_16x9' ? 5.625 : 7.5;
+
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const page = await pdf.getPage(i);
+        const vp = page.getViewport({ scale: 1.8 });
+        const canvas = document.createElement('canvas');
+        canvas.width = vp.width;
+        canvas.height = vp.height;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        await page.render({ canvasContext: ctx, viewport: vp }).promise;
+
+        const imgData = canvas.toDataURL('image/png');
+        const ratio = Math.min(slideW / vp.width, slideH / vp.height);
+        const w = vp.width * ratio;
+        const h = vp.height * ratio;
+        const x = (slideW - w) / 2;
+        const y = (slideH - h) / 2;
+
+        const slide = pptx.addSlide();
+        slide.addImage({ data: imgData, x, y, w, h });
+      }
+
+      const outName = file.name.replace(/\.pdf$/i, '') + '.pptx';
+      await pptx.writeFile({ fileName: outName });
+      status.textContent = `Converted ${pdf.numPages} page(s) to ${outName}!`;
+      window.showToast('PowerPoint (.pptx) downloaded!');
+    } catch (err) {
+      status.className = 'error-msg';
+      status.textContent = 'Conversion failed: ' + err.message;
+    }
+  }
+</script>
+</body>
+</html>

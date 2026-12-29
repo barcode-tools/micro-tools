@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Split PDF &amp; Extract Pages Online Free - DevShip Utility Suite</title>
+  <meta name="description" content="Split a PDF into individual pages or extract specific page ranges (e.g., 1-3, 5, 8-10) locally in your browser with zero server uploads." />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+</head>
+<body>
+
+<div id="site-navbar"></div>
+
+<section class="hero hero-compact">
+  <h1>Split PDF &amp; Extract Pages</h1>
+  <p>Extract specific page ranges or burst a PDF into individual single-page PDFs locally</p>
+</section>
+
+<div class="container">
+  <div class="ad-slot ad-slot-header">Advertisement Space &mdash; Header Banner (728x90 Responsive)</div>
+
+  <div class="page-with-sidebar">
+    <main>
+      <div class="card">
+        <div class="form-grid">
+          <div>
+            <label for="splitFile">Select PDF File</label>
+            <input type="file" id="splitFile" accept="application/pdf,.pdf" onchange="loadSplitPdf(event)" style="padding:7px;" />
+          </div>
+          <div>
+            <label for="pageRanges">Page Ranges to Extract (e.g., <code>1-3, 5, 7-9</code>)</label>
+            <input type="text" id="pageRanges" value="1" placeholder="e.g., 1-3, 5" />
+          </div>
+        </div>
+
+        <div id="pdfInfo" style="margin-top:14px; font-weight:600; color:var(--primary);"></div>
+
+        <div class="btn-row">
+          <button class="btn" onclick="extractRangePdf()">Extract Selected Pages as 1 PDF</button>
+          <button class="btn btn-secondary" onclick="splitAllPages()">Split Every Page Separately</button>
+        </div>
+        <div id="splitStatus" style="margin-top:10px; font-weight:600; font-size:0.9rem;"></div>
+      </div>
+
+      <div class="card editorial-card">
+        <h2>How to Split or Extract Pages from a PDF</h2>
+        <p>Need only pages 2 to 5 from a 40-page shipping manifest, invoice bundle, or manual? This browser-based PDF splitter extracts the exact pages you need without uploading your document anywhere.</p>
+        <ol>
+          <li>Click <strong>Select PDF File</strong> to load your document locally (total page count will appear automatically).</li>
+          <li>Enter page numbers or ranges separated by commas (for example, <code>1-3, 5, 8-10</code>).</li>
+          <li>Click <strong>Extract Selected Pages as 1 PDF</strong> to download a new PDF containing only those pages, or click <strong>Split Every Page Separately</strong> to download each page individually.</li>
+        </ol>
+
+        <h2>Frequently Asked Questions</h2>
+        <div class="faq-item">
+          <h3>Can I extract non-consecutive pages?</h3>
+          <p>Yes. Entering <code>1, 4, 7-9</code> will extract page 1, page 4, and pages 7 through 9 in that exact order.</p>
+        </div>
+        <div class="faq-item">
+          <h3>Does splitting reduce PDF text or image quality?</h3>
+          <p>No. Pages are copied losslessly at their original vector and image resolution.</p>
+        </div>
+      </div>
+    </main>
+
+    <aside>
+      <div class="ad-slot ad-slot-sidebar">
+        <div>Advertisement Space</div>
+        <div style="font-size:0.75rem; margin-top:4px;">300x250 / 300x600 Sidebar</div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div id="site-footer"></div>
+
+<script src="main.js"></script>
+<script>
+  const { PDFDocument } = PDFLib;
+  let loadedBytes = null;
+  let totalPages = 0;
+  let originalName = 'document';
+
+  async function loadSplitPdf(e) {
+    const file = e.target.files[0];
+    const info = document.getElementById('pdfInfo');
+    const status = document.getElementById('splitStatus');
+    status.textContent = '';
+    if (!file) return;
+
+    try {
+      loadedBytes = await file.arrayBuffer();
+      const doc = await PDFDocument.load(loadedBytes);
+      totalPages = doc.getPageCount();
+      originalName = file.name.replace(/\.pdf$/i, '');
+      info.textContent = `Loaded "${file.name}" \u2022 ${totalPages} pages`;
+      document.getElementById('pageRanges').value = totalPages > 1 ? `1-${Math.min(2, totalPages)}` : '1';
+    } catch (err) {
+      info.textContent = '';
+      status.className = 'error-msg';
+      status.textContent = 'Could not load PDF: ' + err.message;
+    }
+  }
+
+  function parsePageRanges(str, maxPages) {
+    const indices = [];
+    const parts = str.split(',').map(s => s.trim()).filter(Boolean);
+    for (const part of parts) {
+      if (part.includes('-')) {
+        const [a, b] = part.split('-').map(n => parseInt(n.trim(), 10));
+        if (!isNaN(a) && !isNaN(b)) {
+          const start = Math.max(1, Math.min(a, b));
+          const end = Math.min(maxPages, Math.max(a, b));
+          for (let p = start; p <= end; p++) indices.push(p - 1);
+        }
+      } else {
+        const num = parseInt(part, 10);
+        if (!isNaN(num) && num >= 1 && num <= maxPages) indices.push(num - 1);
+      }
+    }
+    return [...new Set(indices)];
+  }
+
+  async function extractRangePdf() {
+    const status = document.getElementById('splitStatus');
+    if (!loadedBytes) {
+      status.className = 'error-msg';
+      status.textContent = 'Please select a PDF file first.';
+      return;
+    }
+    const indices = parsePageRanges(document.getElementById('pageRanges').value, totalPages);
+    if (!indices.length) {
+      status.className = 'error-msg';
+      status.textContent = `Enter valid page numbers between 1 and ${totalPages}.`;
+      return;
+    }
+
+    const srcDoc = await PDFDocument.load(loadedBytes);
+    const newDoc = await PDFDocument.create();
+    const copied = await newDoc.copyPages(srcDoc, indices);
+    copied.forEach(p => newDoc.addPage(p));
+    const bytes = await newDoc.save();
+    downloadBlob(bytes, `${originalName}-extracted.pdf`);
+    status.className = 'success-msg';
+    status.textContent = `Extracted ${indices.length} page(s) successfully!`;
+    window.showToast('Extracted PDF downloaded!');
+  }
+
+  async function splitAllPages() {
+    const status = document.getElementById('splitStatus');
+    if (!loadedBytes) {
+      status.className = 'error-msg';
+      status.textContent = 'Please select a PDF file first.';
+      return;
+    }
+    const srcDoc = await PDFDocument.load(loadedBytes);
+    for (let i = 0; i < totalPages; i++) {
+      const singleDoc = await PDFDocument.create();
+      const [page] = await singleDoc.copyPages(srcDoc, [i]);
+      singleDoc.addPage(page);
+      const bytes = await singleDoc.save();
+      downloadBlob(bytes, `${originalName}-page-${i + 1}.pdf`);
+    }
+    status.className = 'success-msg';
+    status.textContent = `Split into ${totalPages} separate PDF files!`;
+    window.showToast(`Downloaded ${totalPages} PDFs!`);
+  }
+
+  function downloadBlob(bytes, filename) {
+    const blob = new Blob([bytes], { type: 'application/pdf' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    a.click();
+  }
+</script>
+</body>
+</html>

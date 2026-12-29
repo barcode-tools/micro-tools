@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PDF to Excel Converter Online Free (.XLSX / .CSV) - DevShip</title>
+  <meta name="description" content="Extract tabular data from PDFs into Microsoft Excel (.xlsx) or CSV spreadsheets locally in your browser with zero server uploads." />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+
+<div id="site-navbar"></div>
+
+<section class="hero hero-compact">
+  <h1>PDF to Excel Converter (.XLSX / .CSV)</h1>
+  <p>Extract rows and columns from PDF statements or invoices into Excel spreadsheets locally</p>
+</section>
+
+<div class="container">
+  <div class="ad-slot ad-slot-header">Advertisement Space &mdash; Header Banner (728x90 Responsive)</div>
+
+  <div class="page-with-sidebar">
+    <main>
+      <div class="card">
+        <div class="form-grid">
+          <div>
+            <label for="p2xFile">Select PDF File</label>
+            <input type="file" id="p2xFile" accept="application/pdf,.pdf" onchange="extractPdfTable()" style="padding:7px;" />
+          </div>
+          <div class="btn-row" style="margin-top:0;">
+            <button class="btn" onclick="downloadExcel()">Download Excel (.xlsx)</button>
+            <button class="btn btn-secondary" onclick="downloadCsv()">Download .CSV</button>
+          </div>
+        </div>
+
+        <div id="p2xStatus" style="margin-top:12px; font-weight:600; font-size:0.9rem;"></div>
+
+        <div class="table-wrap" style="max-height:380px; overflow:auto;">
+          <table id="p2xTable">
+            <tbody id="p2xBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card editorial-card">
+        <h2>How to Extract PDF Data to Excel</h2>
+        <p>Copying tables from PDF invoices, bank statements, or shipping manifests often breaks column alignment. This tool groups PDF text items by their horizontal (X) and vertical (Y) coordinates to reconstruct spreadsheet rows and exports a genuine <code>.xlsx</code> workbook.</p>
+        <ol>
+          <li>Select your PDF file above.</li>
+          <li>Preview the extracted rows and columns in the table.</li>
+          <li>Click <strong>Download Excel (.xlsx)</strong> or <strong>Download .CSV</strong>.</li>
+        </ol>
+
+        <h2>Frequently Asked Questions</h2>
+        <div class="faq-item">
+          <h3>Are my financial or shipping PDFs uploaded to a server?</h3>
+          <p>No. Table detection and Excel generation run 100% client-side using <code>PDF.js</code> and <code>SheetJS</code>.</p>
+        </div>
+      </div>
+    </main>
+
+    <aside>
+      <div class="ad-slot ad-slot-sidebar">
+        <div>Advertisement Space</div>
+        <div style="font-size:0.75rem; margin-top:4px;">300x250 / 300x600 Sidebar</div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div id="site-footer"></div>
+
+<script src="main.js"></script>
+<script>
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  let extractedRows = [];
+  let excelBaseName = 'pdf-table';
+
+  async function extractPdfTable() {
+    const file = document.getElementById('p2xFile').files[0];
+    const status = document.getElementById('p2xStatus');
+    const tbody = document.getElementById('p2xBody');
+    if (!file) return;
+
+    excelBaseName = file.name.replace(/\.pdf$/i, '');
+    extractedRows = [];
+    tbody.innerHTML = '';
+    status.className = 'success-msg';
+    status.textContent = 'Extracting table rows...';
+
+    try {
+      const buf = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const page = await pdf.getPage(i);
+        const content = await page.getTextContent();
+        const rowMap = new Map();
+
+        content.items.forEach(item => {
+          if (!item.str.trim()) return;
+          const y = Math.round(item.transform[5] / 4) * 4;
+          const x = item.transform[4];
+          if (!rowMap.has(y)) rowMap.set(y, []);
+          rowMap.get(y).push({ x, text: item.str.trim() });
+        });
+
+        const sortedYs = Array.from(rowMap.keys()).sort((a, b) => b - a);
+        sortedYs.forEach(y => {
+          const cells = rowMap.get(y).sort((a, b) => a.x - b.x).map(c => c.text);
+          if (cells.length) extractedRows.push(cells);
+        });
+      }
+
+      extractedRows.slice(0, 100).forEach(r => {
+        const tr = document.createElement('tr');
+        r.forEach(cell => {
+          const td = document.createElement('td');
+          td.textContent = cell;
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      });
+
+      status.textContent = `Extracted ${extractedRows.length} row(s) from "${file.name}".`;
+    } catch (err) {
+      status.className = 'error-msg';
+      status.textContent = 'Failed to extract table: ' + err.message;
+    }
+  }
+
+  function downloadExcel() {
+    if (!extractedRows.length) {
+      window.showToast('Please select a PDF first.');
+      return;
+    }
+    const wb = XLSX.utils.book_new();
+    const ws = XLSX.utils.aoa_to_sheet(extractedRows);
+    XLSX.utils.book_append_sheet(wb, ws, 'ExtractedData');
+    XLSX.writeFile(wb, excelBaseName + '.xlsx');
+    window.showToast('Excel (.xlsx) downloaded!');
+  }
+
+  function downloadCsv() {
+    if (!extractedRows.length) {
+      window.showToast('Please select a PDF first.');
+      return;
+    }
+    const ws = XLSX.utils.aoa_to_sheet(extractedRows);
+    const csv = XLSX.utils.sheet_to_csv(ws);
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = excelBaseName + '.csv';
+    a.click();
+    window.showToast('CSV downloaded!');
+  }
+</script>
+</body>
+</html>

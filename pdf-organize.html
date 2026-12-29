@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rotate, Organize &amp; Watermark PDF Online Free - DevShip Utility Suite</title>
+  <meta name="description" content="Rotate PDF pages, reorder or delete pages, add text watermarks, and stamp page numbers directly in your browser with zero server uploads." />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <style>
+    .org-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 14px;
+      margin-top: 18px;
+    }
+    .org-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px;
+      background: var(--bg);
+      text-align: center;
+    }
+    .org-card canvas {
+      max-width: 100%;
+      height: auto;
+      background: #fff;
+      border: 1px solid var(--border-strong);
+      border-radius: 4px;
+      transition: transform 0.2s ease;
+    }
+  </style>
+</head>
+<body>
+
+<div id="site-navbar"></div>
+
+<section class="hero hero-compact">
+  <h1>Rotate, Organize &amp; Watermark PDF</h1>
+  <p>Rotate sideways scans, reorder or remove pages, and add custom watermarks or page numbers</p>
+</section>
+
+<div class="container">
+  <div class="ad-slot ad-slot-header">Advertisement Space &mdash; Header Banner (728x90 Responsive)</div>
+
+  <div class="page-with-sidebar">
+    <main>
+      <div class="card">
+        <div class="form-grid">
+          <div>
+            <label for="orgFile">Select PDF File</label>
+            <input type="file" id="orgFile" accept="application/pdf,.pdf" onchange="loadOrganizePdf(event)" style="padding:7px;" />
+          </div>
+          <div>
+            <label for="wmText">Watermark Text (Optional)</label>
+            <input type="text" id="wmText" placeholder="e.g., CONFIDENTIAL or PAID" />
+          </div>
+          <div>
+            <label for="wmOpacity">Watermark Opacity</label>
+            <select id="wmOpacity">
+              <option value="0.15">Light (15%)</option>
+              <option value="0.28" selected>Medium (28%)</option>
+              <option value="0.45">Bold (45%)</option>
+            </select>
+          </div>
+          <div style="display:flex; align-items:center; padding-top: 22px;">
+            <label style="display:inline-flex; align-items:center; gap:8px; font-weight:500; cursor:pointer; margin:0;">
+              <input type="checkbox" id="addPageNums" style="width:auto;" /> Add Page Numbers
+            </label>
+          </div>
+        </div>
+
+        <div id="orgStatus" style="margin-top:12px; font-weight:600; font-size:0.9rem;"></div>
+        <div id="orgGrid" class="org-grid"></div>
+
+        <div class="btn-row">
+          <button class="btn" onclick="saveOrganizedPdf()">Apply Changes &amp; Download PDF</button>
+        </div>
+      </div>
+
+      <div class="card editorial-card">
+        <h2>How to Rotate, Reorder &amp; Watermark a PDF</h2>
+        <p>Scanned documents often end up upside-down or out of order, and commercial invoices frequently need a "PAID" or "CONFIDENTIAL" watermark. This all-in-one client-side PDF organizer lets you fix orientation, remove blank pages, stamp watermarks, and number pages locally.</p>
+        <ol>
+          <li>Load any PDF file from your computer or phone to preview page thumbnails.</li>
+          <li>Click <strong>Rotate</strong> on any page to turn it 90&deg;, use arrows to reorder pages, or click <strong>&times;</strong> to delete unwanted pages.</li>
+          <li>Optionally type a watermark text and/or check <strong>Add Page Numbers</strong>.</li>
+          <li>Click <strong>Apply Changes &amp; Download PDF</strong> to save the updated file.</li>
+        </ol>
+
+        <h2>Frequently Asked Questions</h2>
+        <div class="faq-item">
+          <h3>Are my edits permanent in the downloaded PDF?</h3>
+          <p>Yes. Rotations, page deletions, reordering, watermarks, and page numbers are written directly into the new PDF file.</p>
+        </div>
+        <div class="faq-item">
+          <h3>Is my original file modified?</h3>
+          <p>No. Your original PDF on disk stays untouched, and a brand-new PDF is downloaded.</p>
+        </div>
+      </div>
+    </main>
+
+    <aside>
+      <div class="ad-slot ad-slot-sidebar">
+        <div>Advertisement Space</div>
+        <div style="font-size:0.75rem; margin-top:4px;">300x250 / 300x600 Sidebar</div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div id="site-footer"></div>
+
+<script src="main.js"></script>
+<script>
+  const { PDFDocument, StandardFonts, rgb, degrees } = PDFLib;
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+  let srcBytes = null;
+  let pageState = []; // { origIndex, extraRot, thumbUrl }
+  let orgFileName = 'organized';
+
+  async function loadOrganizePdf(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const status = document.getElementById('orgStatus');
+    const grid = document.getElementById('orgGrid');
+    grid.innerHTML = '';
+    pageState = [];
+    orgFileName = file.name.replace(/\.pdf$/i, '');
+
+    status.className = 'success-msg';
+    status.textContent = 'Loading page thumbnails...';
+
+    try {
+      srcBytes = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: srcBytes.slice(0) }).promise;
+
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const page = await pdf.getPage(i);
+        const vp = page.getViewport({ scale: 0.45 });
+        const canvas = document.createElement('canvas');
+        canvas.width = vp.width;
+        canvas.height = vp.height;
+        await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+        pageState.push({
+          origIndex: i - 1,
+          extraRot: 0,
+          thumbUrl: canvas.toDataURL('image/jpeg', 0.8)
+        });
+      }
+      status.textContent = `Loaded ${pdf.numPages} page(s). Adjust pages below and click Apply Changes.`;
+      renderOrgGrid();
+    } catch (err) {
+      status.className = 'error-msg';
+      status.textContent = 'Failed to load PDF: ' + err.message;
+    }
+  }
+
+  function rotatePage(idx) {
+    pageState[idx].extraRot = (pageState[idx].extraRot + 90) % 360;
+    renderOrgGrid();
+  }
+
+  function movePage(idx, dir) {
+    const t = idx + dir;
+    if (t < 0 || t >= pageState.length) return;
+    const tmp = pageState[idx];
+    pageState[idx] = pageState[t];
+    pageState[t] = tmp;
+    renderOrgGrid();
+  }
+
+  function deletePage(idx) {
+    pageState.splice(idx, 1);
+    renderOrgGrid();
+  }
+
+  function renderOrgGrid() {
+    const grid = document.getElementById('orgGrid');
+    grid.innerHTML = '';
+    pageState.forEach((p, idx) => {
+      const card = document.createElement('div');
+      card.className = 'org-card';
+      card.innerHTML = `
+        <div style="height:170px; display:flex; align-items:center; justify-content:center; overflow:hidden; margin-bottom:8px;">
+          <img src="${p.thumbUrl}" style="max-height:160px; max-width:100%; border:1px solid #cbd5e1; transform:rotate(${p.extraRot}deg); transition:transform 0.2s;" />
+        </div>
+        <div style="font-size:0.82rem; font-weight:600; margin-bottom:6px;">Page ${idx + 1} (Orig #${p.origIndex + 1})</div>
+        <div style="display:flex; justify-content:center; gap:4px; flex-wrap:wrap;">
+          <button class="btn btn-secondary btn-sm" onclick="movePage(${idx}, -1)" ${idx === 0 ? 'disabled' : ''}>&larr;</button>
+          <button class="btn btn-secondary btn-sm" onclick="rotatePage(${idx})">&#8635; 90&deg;</button>
+          <button class="btn btn-secondary btn-sm" onclick="movePage(${idx}, 1)" ${idx === pageState.length - 1 ? 'disabled' : ''}>&rarr;</button>
+          <button class="btn btn-danger" style="padding:4px 8px;" onclick="deletePage(${idx})">&times;</button>
+        </div>
+      `;
+      grid.appendChild(card);
+    });
+  }
+
+  async function saveOrganizedPdf() {
+    const status = document.getElementById('orgStatus');
+    if (!srcBytes || !pageState.length) {
+      status.className = 'error-msg';
+      status.textContent = 'Please load a PDF with at least 1 page remaining.';
+      return;
+    }
+
+    try {
+      const srcDoc = await PDFDocument.load(srcBytes);
+      const outDoc = await PDFDocument.create();
+      const font = await outDoc.embedFont(StandardFonts.HelveticaBold);
+
+      const wmText = document.getElementById('wmText').value.trim();
+      const wmOpacity = parseFloat(document.getElementById('wmOpacity').value) || 0.28;
+      const addNums = document.getElementById('addPageNums').checked;
+
+      const indices = pageState.map(p => p.origIndex);
+      const copiedPages = await outDoc.copyPages(srcDoc, indices);
+
+      copiedPages.forEach((page, idx) => {
+        const curRot = page.getRotation().angle;
+        const addRot = pageState[idx].extraRot;
+        if (addRot) page.setRotation(degrees((curRot + addRot) % 360));
+
+        const { width, height } = page.getSize();
+
+        if (wmText) {
+          const fontSize = Math.max(24, Math.min(width, height) / 10);
+          page.drawText(wmText, {
+            x: width / 2 - (wmText.length * fontSize * 0.25),
+            y: height / 2,
+            size: fontSize,
+            font: font,
+            color: rgb(0.55, 0.55, 0.55),
+            opacity: wmOpacity,
+            rotate: degrees(35)
+          });
+        }
+
+        if (addNums) {
+          const label = `Page ${idx + 1} of ${copiedPages.length}`;
+          page.drawText(label, {
+            x: width / 2 - 28,
+            y: 18,
+            size: 10,
+            font: font,
+            color: rgb(0.25, 0.25, 0.25)
+          });
+        }
+
+        outDoc.addPage(page);
+      });
+
+      const outBytes = await outDoc.save();
+      const blob = new Blob([outBytes], { type: 'application/pdf' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${orgFileName}-updated.pdf`;
+      a.click();
+
+      status.className = 'success-msg';
+      status.textContent = 'Updated PDF saved and downloaded!';
+      window.showToast('Updated PDF downloaded!');
+    } catch (err) {
+      status.className = 'error-msg';
+      status.textContent = 'Error saving PDF: ' + err.message;
+    }
+  }
+</script>
+</body>
+</html>

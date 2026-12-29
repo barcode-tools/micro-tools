@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Image Size Reducer (Compress JPG/PNG/WebP to Target KB) - DevShip</title>
+  <meta name="description" content="Reduce image file size in KB or MB directly in your browser. Compress photos under 50KB, 100KB, or 200KB for exam forms, portals, and websites." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<div id="site-navbar"></div>
+
+<section class="hero hero-compact">
+  <h1>Image Size Reducer (Compress to KB)</h1>
+  <p>Reduce JPG, PNG &amp; WebP file size by quality or exact target KB (20KB, 50KB, 100KB) locally</p>
+</section>
+
+<div class="container">
+  <div class="ad-slot ad-slot-header">Advertisement Space &mdash; Header Banner (728x90 Responsive)</div>
+
+  <div class="page-with-sidebar">
+    <main>
+      <div class="card">
+        <div class="form-grid">
+          <div>
+            <label for="cmpImgFile">Select Image</label>
+            <input type="file" id="cmpImgFile" accept="image/*" onchange="loadImgForCompress(event)" style="padding:7px;" />
+          </div>
+          <div>
+            <label for="cmpMode">Compression Mode</label>
+            <select id="cmpMode" onchange="toggleCmpMode()">
+              <option value="target" selected>Target Max Size (KB)</option>
+              <option value="quality">Manual Quality Slider</option>
+            </select>
+          </div>
+          <div id="targetKbWrap">
+            <label for="targetKb">Target Max Size (KB)</label>
+            <input type="number" id="targetKb" value="50" min="5" max="5000" />
+          </div>
+          <div id="qualityWrap" style="display:none;">
+            <label for="cmpQuality">Quality (<span id="qualVal">75</span>%)</label>
+            <input type="range" id="cmpQuality" min="10" max="100" value="75" oninput="document.getElementById('qualVal').textContent=this.value" />
+          </div>
+          <div>
+            <label for="cmpFormat">Output Format</label>
+            <select id="cmpFormat">
+              <option value="image/jpeg" selected>JPG (Best for Photos / Forms)</option>
+              <option value="image/webp">WebP (Smallest Web Size)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn" onclick="compressImage()">Compress Image</button>
+          <button class="btn btn-success" id="dlCmpBtn" onclick="downloadCompressed()" style="display:none;">Download Reduced Image</button>
+        </div>
+
+        <div class="summary-grid" id="imgCmpStats" style="display:none;">
+          <div class="stat-box">
+            <div class="stat-label">Original Size</div>
+            <div class="val" id="imgOrigSize">-</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Reduced Size</div>
+            <div class="val" id="imgNewSize" style="color:var(--primary);">-</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Saved</div>
+            <div class="val" id="imgSaved" style="color:var(--success-hover);">-</div>
+          </div>
+        </div>
+
+        <div class="preview-box" id="cmpPreviewWrap" style="display:none;">
+          <img id="cmpPreviewImg" style="max-width:100%; max-height:320px; border-radius:6px;" alt="Compressed preview" />
+        </div>
+      </div>
+
+      <div class="card editorial-card">
+        <h2>How to Reduce Image Size to Exact KB</h2>
+        <p>Online government portals, passport applications, and exam forms (like SSC, UPSC, PAN, or university admissions) often require photos under <strong>20 KB</strong>, <strong>50 KB</strong>, or <strong>100 KB</strong>. This browser-based image compressor automatically adjusts JPEG/WebP compression and resolution to meet your target KB limit.</p>
+        <ol>
+          <li>Upload any JPG, PNG, or WebP photo from your computer or phone.</li>
+          <li>Enter your desired <strong>Target Max Size (KB)</strong> (e.g., <code>50</code>) or switch to <strong>Manual Quality Slider</strong>.</li>
+          <li>Click <strong>Compress Image</strong> to preview the result and download the reduced file.</li>
+        </ol>
+
+        <h2>Frequently Asked Questions</h2>
+        <div class="faq-item">
+          <h3>Are my personal photos or IDs uploaded to a server?</h3>
+          <p>No. All compression happens locally in your browser using HTML5 Canvas.</p>
+        </div>
+        <div class="faq-item">
+          <h3>Why choose JPG over PNG for size reduction?</h3>
+          <p>PNG is lossless and produces larger files for photographs. JPG and WebP allow controlled compression so you can easily hit 20 KB&ndash;100 KB targets.</p>
+        </div>
+      </div>
+    </main>
+
+    <aside>
+      <div class="ad-slot ad-slot-sidebar">
+        <div>Advertisement Space</div>
+        <div style="font-size:0.75rem; margin-top:4px;">300x250 / 300x600 Sidebar</div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div id="site-footer"></div>
+
+<script src="main.js"></script>
+<script>
+  let loadedImg = null;
+  let origBytes = 0;
+  let compressedBlob = null;
+  let cmpBaseName = 'compressed';
+
+  function toggleCmpMode() {
+    const mode = document.getElementById('cmpMode').value;
+    document.getElementById('targetKbWrap').style.display = mode === 'target' ? 'block' : 'none';
+    document.getElementById('qualityWrap').style.display = mode === 'quality' ? 'block' : 'none';
+  }
+
+  function loadImgForCompress(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    origBytes = file.size;
+    cmpBaseName = file.name.replace(/\.[^.]+$/, '');
+    const reader = new FileReader();
+    reader.onload = function (evt) {
+      const img = new Image();
+      img.onload = function () {
+        loadedImg = img;
+        compressImage();
+      };
+      img.src = evt.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function canvasToBlob(canvas, mime, q) {
+    return new Promise(res => canvas.toBlob(b => res(b), mime, q));
+  }
+
+  async function compressImage() {
+    if (!loadedImg) {
+      window.showToast('Please select an image first.');
+      return;
+    }
+
+    const mode = document.getElementById('cmpMode').value;
+    const mime = document.getElementById('cmpFormat').value;
+    let scale = 1.0;
+    let blob = null;
+
+    if (mode === 'quality') {
+      const q = parseInt(document.getElementById('cmpQuality').value, 10) / 100;
+      const c = document.createElement('canvas');
+      c.width = loadedImg.width;
+      c.height = loadedImg.height;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.drawImage(loadedImg, 0, 0);
+      blob = await canvasToBlob(c, mime, q);
+    } else {
+      const targetBytes = Math.max(5, parseInt(document.getElementById('targetKb').value, 10) || 50) * 1024;
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const c = document.createElement('canvas');
+        c.width = Math.max(60, Math.round(loadedImg.width * scale));
+        c.height = Math.max(60, Math.round(loadedImg.height * scale));
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, c.width, c.height);
+        ctx.drawImage(loadedImg, 0, 0, c.width, c.height);
+
+        let low = 0.08, high = 0.95, best = null;
+        for (let step = 0; step < 7; step++) {
+          const mid = (low + high) / 2;
+          const b = await canvasToBlob(c, mime, mid);
+          if (b.size <= targetBytes) {
+            best = b;
+            low = mid;
+          } else {
+            high = mid;
+          }
+        }
+        if (best) {
+          blob = best;
+          break;
+        }
+        blob = await canvasToBlob(c, mime, 0.1);
+        scale *= 0.7;
+      }
+    }
+
+    compressedBlob = blob;
+    const saved = Math.max(0, ((origBytes - blob.size) / origBytes) * 100);
+
+    document.getElementById('imgCmpStats').style.display = 'grid';
+    document.getElementById('imgOrigSize').textContent = (origBytes / 1024).toFixed(1) + ' KB';
+    document.getElementById('imgNewSize').textContent = (blob.size / 1024).toFixed(1) + ' KB';
+    document.getElementById('imgSaved').textContent = saved.toFixed(1) + '%';
+
+    document.getElementById('cmpPreviewImg').src = URL.createObjectURL(blob);
+    document.getElementById('cmpPreviewWrap').style.display = 'block';
+    document.getElementById('dlCmpBtn').style.display = 'inline-flex';
+  }
+
+  function downloadCompressed() {
+    if (!compressedBlob) return;
+    const ext = document.getElementById('cmpFormat').value.split('/')[1];
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(compressedBlob);
+    a.download = `${cmpBaseName}-reduced.${ext}`;
+    a.click();
+    window.showToast('Reduced image downloaded!');
+  }
+</script>
+</body>
+</html>
