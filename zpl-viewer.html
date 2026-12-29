@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZPL Label Previewer Lite (Online Zebra ZPL Viewer) - DevShip</title>
+  <meta name="description" content="Preview Zebra Programming Language (ZPL) thermal labels in your browser without a physical printer. Supports ^FO, ^FD, ^BC Code 128, ^BQ QR codes, and ^GB boxes." />
+  <link rel="stylesheet" href="assets/css/styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <style>
+    .zpl-canvas-wrap {
+      background: #e2e8f0;
+      padding: 20px;
+      border-radius: 8px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      overflow: auto;
+      min-height: 360px;
+    }
+    #zplCanvas {
+      background: #fff;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.18);
+      max-width: 100%;
+      height: auto;
+    }
+  </style>
+</head>
+<body>
+
+<div id="site-navbar"></div>
+
+<section class="hero hero-compact">
+  <h1>ZPL Label Previewer Lite</h1>
+  <p>Render and debug raw Zebra Programming Language (ZPL II) labels locally without a thermal printer</p>
+</section>
+
+<div class="container">
+  <div class="ad-slot ad-slot-header">Advertisement Space &mdash; Header Banner (728x90 Responsive)</div>
+
+  <div class="page-with-sidebar">
+    <main>
+      <div class="card">
+        <div class="form-grid" style="margin-bottom: 16px;">
+          <div>
+            <label for="labelPreset">Label Size Preset</label>
+            <select id="labelPreset" onchange="applyPreset()">
+              <option value="812x1218">4 &times; 6 in (203 DPI - 812&times;1218)</option>
+              <option value="812x406">4 &times; 2 in (203 DPI - 812&times;406)</option>
+              <option value="406x203">2 &times; 1 in (203 DPI - 406&times;203)</option>
+              <option value="1200x1800">4 &times; 6 in (300 DPI - 1200&times;1800)</option>
+            </select>
+          </div>
+          <div>
+            <label for="zplWidth">Width (dots)</label>
+            <input type="number" id="zplWidth" value="812" min="100" max="2400" oninput="renderZPL()" />
+          </div>
+          <div>
+            <label for="zplHeight">Height (dots)</label>
+            <input type="number" id="zplHeight" value="1218" min="100" max="3600" oninput="renderZPL()" />
+          </div>
+          <div class="btn-row" style="margin-top:0;">
+            <button class="btn" onclick="renderZPL()">Render ZPL</button>
+            <button class="btn btn-success" onclick="downloadZplPng()">Download PNG</button>
+          </div>
+        </div>
+
+        <div class="split-grid">
+          <div>
+            <div class="output-header">
+              <label for="zplInput" style="margin:0;">Raw ZPL Code</label>
+              <button class="btn btn-secondary btn-sm" onclick="loadSampleZpl()">Shipping Sample</button>
+            </div>
+            <textarea id="zplInput" class="code-area" style="min-height: 440px;" oninput="renderZPL()">^XA
+^PW812
+^LL1218
+^FO40,40^GB732,1138,4^FS
+^FO70,80^A0N,54,54^FDDEVSHIP LOGISTICS^FS
+^FO70,150^A0N,28,28^FDPRIORITY EXPRESS - WAREHOUSE DISPATCH^FS
+^FO40,210^GB732,3,3^FS
+^FO70,245^A0N,30,30^FDSHIP TO:^FS
+^FO70,290^A0N,42,42^FDRAHUL SHARMA^FS
+^FO70,345^A0N,30,30^FD42 INDUSTRIAL AREA, PHASE II^FS
+^FO70,385^A0N,30,30^FDNEW DELHI 110020, INDIA^FS
+^FO40,450^GB732,3,3^FS
+^FO70,485^A0N,28,28^FDORDER ID: ORD-2026-9941   WT: 12.5 KG^FS
+^FO70,530^A0N,28,28^FDCARTON: 1 OF 4             ZONE: DEL-N^FS
+^FO40,590^GB732,3,3^FS
+^FO90,650^BCN,160,Y,N,N^FDDEVSHIP-9941001^FS
+^FO540,890^BQN,2,6^FDQA,https://devship.tools/track/9941001^FS
+^FO70,920^A0N,28,28^FDSCAN QR FOR POD^FS
+^FO70,965^A0N,24,24^FD100% CLIENT-SIDE ZPL PREVIEW^FS
+^XZ</textarea>
+          </div>
+          <div>
+            <div class="output-header">
+              <label style="margin:0;">Rendered Thermal Label Preview</label>
+              <span id="zplMeta" style="font-size:0.8rem; color:var(--text-muted);">812 &times; 1218 dots</span>
+            </div>
+            <div class="zpl-canvas-wrap">
+              <canvas id="zplCanvas" width="812" height="1218"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card editorial-card">
+        <h2>How to Preview ZPL Code Without a Zebra Printer</h2>
+        <p>Warehouse WMS integrations, ERP scripts, and shipping APIs often output raw Zebra Programming Language (ZPL II) commands. Testing label alignment on physical thermal stock wastes labels and slows down development. This browser-based ZPL viewer parses your ZPL commands locally and renders an accurate visual preview on an HTML5 canvas.</p>
+        <ol>
+          <li>Select your target printer DPI and label dimensions (default <strong>4 &times; 6 inches at 203 DPI</strong> = 812 &times; 1218 dots).</li>
+          <li>Paste your <code>^XA ... ^XZ</code> ZPL payload into the editor on the left.</li>
+          <li>Inspect text positioning, borders, Code 128 barcodes, and QR codes in real time, then export a PNG screenshot if needed for QA sign-off.</li>
+        </ol>
+
+        <h2>Supported ZPL II Commands</h2>
+        <ul>
+          <li><code>^PW</code> / <code>^LL</code>: Print Width and Label Length in dots.</li>
+          <li><code>^FOx,y</code>: Field Origin coordinates from top-left.</li>
+          <li><code>^A0N,h,w</code> &amp; <code>^CF0,h</code>: Scalable font height and width.</li>
+          <li><code>^GBw,h,t</code>: Graphic boxes, horizontal dividers, and vertical rules.</li>
+          <li><code>^BC</code> &amp; <code>^BQ</code>: Code 128 linear barcodes and 2D QR codes.</li>
+          <li><code>^FD ... ^FS</code>: Field data string and field separator.</li>
+        </ul>
+
+        <h2>Frequently Asked Questions</h2>
+        <div class="faq-item">
+          <h3>Are my shipping addresses or tracking numbers sent to an external API?</h3>
+          <p>No. Unlike cloud ZPL renderers, this tool parses and draws the entire label locally inside your browser.</p>
+        </div>
+        <div class="faq-item">
+          <h3>How do I convert inches to ZPL dots?</h3>
+          <p>Multiply inches by your printer's DPI. At 203 DPI, 4 inches = 812 dots and 6 inches = 1218 dots. At 300 DPI, 4 &times; 6 inches = 1200 &times; 1800 dots.</p>
+        </div>
+      </div>
+    </main>
+
+    <aside>
+      <div class="ad-slot ad-slot-sidebar">
+        <div>Advertisement Space</div>
+        <div style="font-size:0.75rem; margin-top:4px;">300x250 / 300x600 Sidebar</div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div id="site-footer"></div>
+
+<script src="assets/js/main.js"></script>
+<script>
+  function applyPreset() {
+    const val = document.getElementById('labelPreset').value;
+    const [w, h] = val.split('x').map(Number);
+    document.getElementById('zplWidth').value = w;
+    document.getElementById('zplHeight').value = h;
+    renderZPL();
+  }
+
+  function loadSampleZpl() {
+    document.getElementById('zplInput').value = `^XA
+^PW812
+^LL1218
+^FO40,40^GB732,1138,4^FS
+^FO70,80^A0N,54,54^FDDEVSHIP LOGISTICS^FS
+^FO70,150^A0N,28,28^FDPRIORITY EXPRESS - WAREHOUSE DISPATCH^FS
+^FO40,210^GB732,3,3^FS
+^FO70,245^A0N,30,30^FDSHIP TO:^FS
+^FO70,290^A0N,42,42^FDRAHUL SHARMA^FS
+^FO70,345^A0N,30,30^FD42 INDUSTRIAL AREA, PHASE II^FS
+^FO70,385^A0N,30,30^FDNEW DELHI 110020, INDIA^FS
+^FO40,450^GB732,3,3^FS
+^FO70,485^A0N,28,28^FDORDER ID: ORD-2026-9941   WT: 12.5 KG^FS
+^FO70,530^A0N,28,28^FDCARTON: 1 OF 4             ZONE: DEL-N^FS
+^FO40,590^GB732,3,3^FS
+^FO90,650^BCN,160,Y,N,N^FDDEVSHIP-9941001^FS
+^FO540,890^BQN,2,6^FDQA,https://devship.tools/track/9941001^FS
+^FO70,920^A0N,28,28^FDSCAN QR FOR POD^FS
+^FO70,965^A0N,24,24^FD100% CLIENT-SIDE ZPL PREVIEW^FS
+^XZ`;
+    renderZPL();
+  }
+
+  function renderZPL() {
+    const zpl = document.getElementById('zplInput').value;
+    let width = parseInt(document.getElementById('zplWidth').value, 10) || 812;
+    let height = parseInt(document.getElementById('zplHeight').value, 10) || 1218;
+
+    const pwMatch = zpl.match(/\^PW(\d+)/i);
+    const llMatch = zpl.match(/\^LL(\d+)/i);
+    if (pwMatch) width = parseInt(pwMatch[1], 10);
+    if (llMatch) height = parseInt(llMatch[1], 10);
+
+    document.getElementById('zplMeta').textContent = `${width} \u00d7 ${height} dots`;
+
+    const canvas = document.getElementById('zplCanvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, width, height);
+    ctx.fillStyle = '#000000';
+
+    const commands = zpl.replace(/\r?\n/g, '').split('^');
+    let curX = 0;
+    let curY = 0;
+    let fontSize = 30;
+    let mode = 'TEXT';
+    let bcHeight = 100;
+    let bcShowText = true;
+    let qrMag = 5;
+
+    for (let i = 0; i < commands.length; i++) {
+      const cmd = commands[i];
+      if (!cmd) continue;
+
+      if (cmd.startsWith('FO')) {
+        const parts = cmd.slice(2).split(',');
+        curX = parseInt(parts[0], 10) || 0;
+        curY = parseInt(parts[1], 10) || 0;
+        mode = 'TEXT';
+      } else if (cmd.startsWith('A0') || cmd.startsWith('A@') || cmd.startsWith('CF')) {
+        const parts = cmd.split(',');
+        if (parts[1]) fontSize = Math.max(12, parseInt(parts[1], 10) || 30);
+      } else if (cmd.startsWith('GB')) {
+        const parts = cmd.slice(2).split(',');
+        const gw = parseInt(parts[0], 10) || 1;
+        const gh = parseInt(parts[1], 10) || 1;
+        const gt = parseInt(parts[2], 10) || 1;
+        ctx.save();
+        ctx.strokeStyle = '#000000';
+        ctx.lineWidth = gt;
+        if (gw <= gt || gh <= gt) {
+          ctx.fillStyle = '#000000';
+          ctx.fillRect(curX, curY, gw, gh);
+        } else {
+          ctx.strokeRect(curX + gt / 2, curY + gt / 2, gw - gt, gh - gt);
+        }
+        ctx.restore();
+      } else if (cmd.startsWith('BC')) {
+        mode = 'BC';
+        const parts = cmd.slice(2).split(',');
+        bcHeight = parseInt(parts[1], 10) || 100;
+        bcShowText = (parts[2] || 'Y').toUpperCase() !== 'N';
+      } else if (cmd.startsWith('BQ')) {
+        mode = 'BQ';
+        const parts = cmd.slice(2).split(',');
+        qrMag = parseInt(parts[2], 10) || 5;
+      } else if (cmd.startsWith('FD')) {
+        let data = cmd.slice(2);
+        if (mode === 'TEXT') {
+          ctx.save();
+          ctx.fillStyle = '#000000';
+          ctx.font = `bold ${fontSize}px Arial, Helvetica, sans-serif`;
+          ctx.textBaseline = 'top';
+          ctx.fillText(data, curX, curY);
+          ctx.restore();
+        } else if (mode === 'BC') {
+          drawBarcodeOnCanvas(ctx, data, curX, curY, bcHeight, bcShowText);
+          mode = 'TEXT';
+        } else if (mode === 'BQ') {
+          if (data.startsWith('QA,') || data.startsWith('QM,')) {
+            data = data.slice(3);
+          }
+          drawQrOnCanvas(ctx, data, curX, curY, qrMag * 28);
+          mode = 'TEXT';
+        }
+      }
+    }
+  }
+
+  function drawBarcodeOnCanvas(ctx, value, x, y, height, displayValue) {
+    try {
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      JsBarcode(svg, value, {
+        format: 'CODE128',
+        width: 3,
+        height: height,
+        displayValue: displayValue,
+        fontSize: 24,
+        margin: 0,
+        background: 'transparent'
+      });
+      const svgData = new XMLSerializer().serializeToString(svg);
+      const img = new Image();
+      img.onload = function () {
+        ctx.drawImage(img, x, y);
+      };
+      img.src = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svgData)));
+    } catch (e) {}
+  }
+
+  function drawQrOnCanvas(ctx, value, x, y, size) {
+    try {
+      const temp = document.createElement('div');
+      new QRCode(temp, {
+        text: value,
+        width: size,
+        height: size,
+        correctLevel: QRCode.CorrectLevel.M
+      });
+      const qrCanvas = temp.querySelector('canvas');
+      if (qrCanvas) {
+        ctx.drawImage(qrCanvas, x, y);
+      }
+    } catch (e) {}
+  }
+
+  function downloadZplPng() {
+    const canvas = document.getElementById('zplCanvas');
+    const a = document.createElement('a');
+    a.download = 'zpl-label-preview.png';
+    a.href = canvas.toDataURL('image/png');
+    a.click();
+    window.showToast('Label PNG downloaded!');
+  }
+
+  window.addEventListener('DOMContentLoaded', renderZPL);
+</script>
+</body>
+</html>

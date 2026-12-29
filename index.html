@@ -4,109 +4,150 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>DevShip Utility Suite - Free Barcode, Shipping &amp; Developer Tools</title>
-  <meta name="description" content="Free, fast, privacy-first browser utilities for logistics teams, warehouse managers, and developers: Barcode Generator, CBM Calculator, JSON to C#/SQL Converter, and SQL Formatter." />
-  <style>
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: #f4f6f9; color: #1e293b; line-height: 1.6; display: flex; flex-direction: column; min-height: 100vh; }
-    header { background: #0f172a; color: #fff; padding: 36px 20px; text-align: center; }
-    header h1 { margin: 0 0 8px; font-size: 2rem; }
-    header p { margin: 0; opacity: 0.85; font-size: 1.05rem; }
-    nav { background: #1e293b; padding: 10px 16px; text-align: center; }
-    nav a { color: #e2e8f0; text-decoration: none; margin: 0 12px; font-size: 0.92rem; font-weight: 500; }
-    nav a:hover { color: #93c5fd; }
-    .container { max-width: 1020px; margin: 28px auto; padding: 0 16px; flex: 1; width: 100%; }
-    .section-title { font-size: 1.25rem; color: #0f172a; margin: 24px 0 12px; border-bottom: 2px solid #cbd5e1; padding-bottom: 6px; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; }
-    .tool-card { background: #fff; border-radius: 10px; padding: 22px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); text-decoration: none; color: inherit; display: flex; flex-direction: column; transition: transform 0.15s ease, box-shadow 0.15s ease; }
-    .tool-card:hover { transform: translateY(-3px); box-shadow: 0 6px 18px rgba(0,0,0,0.1); }
-    .tool-card h3 { margin: 0 0 8px; color: #2563eb; font-size: 1.15rem; }
-    .tool-card p { margin: 0; font-size: 0.92rem; color: #475569; }
-    .badge { display: inline-block; align-self: flex-start; background: #eff6ff; color: #1d4ed8; font-size: 0.75rem; font-weight: 600; padding: 3px 8px; border-radius: 4px; margin-bottom: 10px; }
-    .card { background: #fff; border-radius: 10px; padding: 24px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); margin-top: 28px; }
-    .card h2 { margin-top: 0; color: #0f172a; font-size: 1.25rem; }
-    .ad-slot { background: #e2e8f0; color: #64748b; text-align: center; padding: 18px; border-radius: 6px; margin: 20px 0; font-size: 0.85rem; }
-    footer { background: #0f172a; color: #cbd5e1; text-align: center; padding: 22px 16px; font-size: 0.88rem; margin-top: 40px; }
-    footer a { color: #93c5fd; margin: 0 10px; text-decoration: none; }
-  </style>
+  <meta name="description" content="Free, fast, privacy-first browser utilities for logistics teams, warehouse managers, and developers: Barcode Generator, Bulk Label PDF, ZPL Viewer, CBM Calculator, Carton Fit, JSON to C#/SQL, SQL Formatter, CSV to SQL, Base64/JWT, and Regex Tester." />
+  <link rel="stylesheet" href="assets/css/styles.css" />
 </head>
 <body>
 
-<header>
-  <h1>DevShip Utility Suite</h1>
-  <p>Fast, free, privacy-first browser tools for Logistics, Warehousing &amp; Developers</p>
-</header>
+<div id="site-navbar"></div>
 
-<nav>
-  <a href="index.html">Home</a>
-  <a href="barcode-generator.html">Barcode Generator</a>
-  <a href="cbm-calculator.html">CBM Calculator</a>
-  <a href="json-to-csharp-sql.html">JSON to C#/SQL</a>
-  <a href="sql-formatter.html">SQL Formatter</a>
-  <a href="about.html">About</a>
-  <a href="contact.html">Contact</a>
-</nav>
+<section class="hero">
+  <h1>DevShip Utility Suite</h1>
+  <p>Fast, free, privacy-first browser tools for Logistics, Warehousing &amp; Software Developers</p>
+  <div class="hero-badges">
+    <span class="hero-pill">100% Client-Side Processing</span>
+    <span class="hero-pill">Zero Server Uploads</span>
+    <span class="hero-pill">10 Free Micro-Tools</span>
+    <span class="hero-pill">No Sign-Up Required</span>
+  </div>
+</section>
 
 <div class="container">
-  <!-- AdSense Top Banner Slot -->
-  <div class="ad-slot">Advertisement Space (728x90 Responsive)</div>
+  <div class="ad-slot ad-slot-header">Advertisement Space &mdash; Header Banner (728x90 Responsive)</div>
 
-  <div class="section-title">Barcode &amp; Shipping Tools</div>
-  <div class="grid">
-    <a class="tool-card" href="barcode-generator.html">
+  <div class="search-bar">
+    <input type="text" id="toolSearch" class="search-input" placeholder="Search tools (e.g., Barcode, ZPL, CBM, SQL, JWT, Regex)..." oninput="filterTools()" />
+  </div>
+
+  <!-- Category A: Barcode & Shipping Tools -->
+  <div class="section-header">
+    <h2 class="section-title">Barcode &amp; Shipping Tools (Logistics / AIDC)</h2>
+    <span style="font-size:0.86rem; color:var(--text-muted);">5 Tools</span>
+  </div>
+  <div class="grid-tools" id="shippingGrid">
+    <a class="tool-card" href="barcode-generator.html" data-keywords="barcode code128 ean13 upc code39 png label">
       <span class="badge">AIDC / Labels</span>
       <h3>Free Barcode Generator</h3>
       <p>Generate printable Code 128, EAN-13, UPC-A, and Code 39 barcodes and download instant PNG images.</p>
+      <span class="tool-card-footer">Open Tool &rarr;</span>
     </a>
-    <a class="tool-card" href="cbm-calculator.html">
+
+    <a class="tool-card" href="bulk-barcode-labels.html" data-keywords="bulk qr barcode label sheet pdf csv excel a4 letter">
+      <span class="badge">Bulk PDF</span>
+      <h3>Bulk QR &amp; Barcode Label Sheet</h3>
+      <p>Turn pasted CSV or Excel SKU lists into multi-up print-ready A4 or Letter PDF label sheets.</p>
+      <span class="tool-card-footer">Open Tool &rarr;</span>
+    </a>
+
+    <a class="tool-card" href="zpl-viewer.html" data-keywords="zpl zebra thermal label previewer viewer printer">
+      <span class="badge">Thermal / ZPL</span>
+      <h3>ZPL Label Previewer Lite</h3>
+      <p>Render and inspect raw Zebra Programming Language (ZPL) code in your browser without a physical printer.</p>
+      <span class="tool-card-footer">Open Tool &rarr;</span>
+    </a>
+
+    <a class="tool-card" href="cbm-calculator.html" data-keywords="cbm cubic meter volumetric weight air sea courier freight">
       <span class="badge">Logistics</span>
       <h3>CBM &amp; Volumetric Weight Calculator</h3>
-      <p>Calculate cubic meters (m³), cubic feet (ft³), and chargeable weight for Air Freight, Sea Cargo &amp; Express Couriers.</p>
+      <p>Calculate cubic meters (m&sup3;), cubic feet (ft&sup3;), and chargeable weight for Air, Sea &amp; Express Couriers.</p>
+      <span class="tool-card-footer">Open Tool &rarr;</span>
     </a>
-    <!-- Future Barcode/Shipping Tools can be added right here -->
+
+    <a class="tool-card" href="carton-fit-calculator.html" data-keywords="carton pallet fit estimator euro iso packing utilization">
+      <span class="badge">Packing</span>
+      <h3>Master Carton &amp; Pallet Fit Estimator</h3>
+      <p>Compute optimal box orientation, layer count, and volume utilization inside cartons or Euro/ISO pallets.</p>
+      <span class="tool-card-footer">Open Tool &rarr;</span>
+    </a>
   </div>
 
-  <div class="section-title">Developer Utilities</div>
-  <div class="grid">
-    <a class="tool-card" href="json-to-csharp-sql.html">
-      <span class="badge">.NET / SQL</span>
+  <!-- Category B: Developer Utilities -->
+  <div class="section-header">
+    <h2 class="section-title">Developer Utilities (Engineering &amp; Database)</h2>
+    <span style="font-size:0.86rem; color:var(--text-muted);">5 Tools</span>
+  </div>
+  <div class="grid-tools" id="devGrid">
+    <a class="tool-card" href="json-to-csharp-sql.html" data-keywords="json csharp c# poco sql server create table ddl">
+      <span class="badge badge-green">.NET / SQL</span>
       <h3>JSON to C# &amp; SQL Generator</h3>
       <p>Convert any JSON payload into C# POCO classes or SQL Server CREATE TABLE DDL scripts with one click.</p>
+      <span class="tool-card-footer">Open Tool &rarr;</span>
     </a>
-    <a class="tool-card" href="sql-formatter.html">
-      <span class="badge">Database</span>
+
+    <a class="tool-card" href="sql-formatter.html" data-keywords="sql formatter beautifier minify indent query">
+      <span class="badge badge-green">Database</span>
       <h3>SQL Formatter &amp; Beautifier</h3>
       <p>Clean up, indent, uppercase keywords, or minify messy SQL queries locally inside your browser.</p>
+      <span class="tool-card-footer">Open Tool &rarr;</span>
     </a>
-    <!-- Future Developer Tools can be added right here -->
+
+    <a class="tool-card" href="csv-to-sql.html" data-keywords="csv excel tsv sql insert batch generator">
+      <span class="badge badge-green">Data / ETL</span>
+      <h3>CSV / Excel to SQL INSERT</h3>
+      <p>Parse CSV, tab-separated Excel data, or uploaded .csv files into batch SQL INSERT INTO statements.</p>
+      <span class="tool-card-footer">Open Tool &rarr;</span>
+    </a>
+
+    <a class="tool-card" href="base64-jwt-tool.html" data-keywords="base64 encode decode jwt token inspector claims">
+      <span class="badge badge-green">Auth / API</span>
+      <h3>Base64 &amp; JWT Inspector</h3>
+      <p>Decode JWT headers, claims, and expiration timestamps, or encode/decode UTF-8 Base64 strings offline.</p>
+      <span class="tool-card-footer">Open Tool &rarr;</span>
+    </a>
+
+    <a class="tool-card" href="regex-tester.html" data-keywords="regex regular expression tester gstin email ipv4 pattern">
+      <span class="badge badge-green">Validation</span>
+      <h3>Regex Tester &amp; Pattern Reference</h3>
+      <p>Test JavaScript regular expressions in real time with match highlighting and Indian GSTIN/Email/Barcode presets.</p>
+      <span class="tool-card-footer">Open Tool &rarr;</span>
+    </a>
   </div>
 
-  <!-- SEO & AdSense Friendly Content Section -->
-  <div class="card">
+  <!-- Editorial & AdSense Content Section -->
+  <div class="card editorial-card" style="margin-top: 32px;">
     <h2>Free Browser-Based Utilities for Everyday Operations</h2>
     <p><strong>DevShip Utility Suite</strong> brings together practical, lightweight web tools built for two closely connected worlds: warehouse/shipping operations and backend software development. Instead of installing desktop software or signing up for paid subscriptions, you can open any utility here and get instant results in your browser.</p>
 
     <h2>Who Uses These Tools?</h2>
     <ul>
-      <li><strong>Warehouse &amp; AIDC Teams:</strong> Quickly generate scannable Code 128 or EAN-13 shipping barcodes for master cartons, SKUs, and internal inventory labels.</li>
+      <li><strong>Warehouse &amp; AIDC Teams:</strong> Generate single or bulk Code 128, EAN-13, and QR labels, preview Zebra ZPL thermal labels, and optimize pallet packing without specialized software.</li>
       <li><strong>Importers, Exporters &amp; E-Commerce Sellers:</strong> Estimate shipment volume (CBM / CFT) and compare actual gross weight against Air Freight or Courier volumetric weight before booking cargo.</li>
-      <li><strong>Software Developers &amp; DBAs:</strong> Speed up daily coding tasks by converting API JSON responses into C# classes or SQL Server table schemas and beautifying long SQL queries.</li>
+      <li><strong>Software Developers &amp; DBAs:</strong> Speed up daily coding tasks by converting JSON into C# classes or SQL tables, formatting SQL queries, generating batch SQL inserts from CSVs, inspecting JWTs, and testing regex patterns.</li>
     </ul>
 
     <h2>Frequently Asked Questions</h2>
-    <p><strong>Do these tools upload my data to a server?</strong><br />No. Every tool runs locally using client-side JavaScript inside your web browser, so your SKUs, shipping dimensions, JSON payloads, and SQL queries remain on your own device.</p>
-    <p><strong>Are all utilities free to use?</strong><br />Yes, all calculators, generators, and formatters on this site are free to use for both personal and commercial projects.</p>
+    <div class="faq-item">
+      <h3>Do these tools upload my data to a server?</h3>
+      <p>No. Every tool runs locally using client-side JavaScript inside your web browser, so your SKUs, shipping dimensions, JSON payloads, JWT tokens, and SQL queries remain on your own device.</p>
+    </div>
+    <div class="faq-item">
+      <h3>Are all utilities free to use for commercial work?</h3>
+      <p>Yes. All calculators, label generators, and developer converters on DevShip Utility Suite are free for both personal and commercial use.</p>
+    </div>
   </div>
 </div>
 
-<footer>
-  <p>All tools run client-side in your browser. No user input data is stored or sent to any server.</p>
-  <p>
-    <a href="about.html">About Us</a> |
-    <a href="contact.html">Contact</a> |
-    <a href="privacy-policy.html">Privacy Policy</a> |
-    <a href="terms.html">Terms &amp; Conditions</a>
-  </p>
-</footer>
+<div id="site-footer"></div>
 
+<script src="assets/js/main.js"></script>
+<script>
+  function filterTools() {
+    const q = document.getElementById('toolSearch').value.trim().toLowerCase();
+    document.querySelectorAll('.tool-card').forEach(card => {
+      const text = (card.textContent + ' ' + (card.dataset.keywords || '')).toLowerCase();
+      card.style.display = text.includes(q) ? 'flex' : 'none';
+    });
+  }
+</script>
 </body>
 </html>

@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Regular Expression Tester &amp; Pattern Reference - DevShip Utility Suite</title>
+  <meta name="description" content="Test JavaScript regular expressions in real time with match highlighting, capture groups, and ready-to-use patterns for Indian GSTIN, emails, phone numbers, IPv4, and barcodes." />
+  <link rel="stylesheet" href="assets/css/styles.css" />
+  <style>
+    .highlight-box {
+      font-family: var(--font-mono);
+      font-size: 0.9rem;
+      background: #f8fafc;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      min-height: 110px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .highlight-box mark {
+      background: #fde047;
+      color: #0f172a;
+      border-radius: 3px;
+      padding: 0 2px;
+      font-weight: 600;
+    }
+    .preset-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .preset-pill {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid #bfdbfe;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .preset-pill:hover {
+      background: #dbeafe;
+    }
+  </style>
+</head>
+<body>
+
+<div id="site-navbar"></div>
+
+<section class="hero hero-compact">
+  <h1>Regular Expression Tester &amp; Pattern Reference</h1>
+  <p>Test regex patterns in real time with match highlighting and built-in GSTIN, Email, IP, and Barcode presets</p>
+</section>
+
+<div class="container">
+  <div class="ad-slot ad-slot-header">Advertisement Space &mdash; Header Banner (728x90 Responsive)</div>
+
+  <div class="page-with-sidebar">
+    <main>
+      <div class="card">
+        <label>Quick Pattern Presets</label>
+        <div class="preset-pills">
+          <button class="preset-pill" onclick="applyPattern('email')">Email Address</button>
+          <button class="preset-pill" onclick="applyPattern('gstin')">Indian GSTIN</button>
+          <button class="preset-pill" onclick="applyPattern('phone')">Intl Phone</button>
+          <button class="preset-pill" onclick="applyPattern('ipv4')">IPv4 Address</button>
+          <button class="preset-pill" onclick="applyPattern('ean13')">EAN-13 Barcode</button>
+          <button class="preset-pill" onclick="applyPattern('sku')">Warehouse SKU</button>
+        </div>
+
+        <div class="form-grid" style="grid-template-columns: 3fr 1fr; margin-bottom: 14px;">
+          <div>
+            <label for="regexPattern">Regular Expression Pattern</label>
+            <input type="text" id="regexPattern" value="\d{2}[A-Z]{5}\d{4}[A-Z]{1}[A-Z\d]{1}Z[A-Z\d]{1}" style="font-family:var(--font-mono);" oninput="runRegex()" />
+          </div>
+          <div>
+            <label for="regexFlags">Flags</label>
+            <input type="text" id="regexFlags" value="g" placeholder="gim" style="font-family:var(--font-mono);" oninput="runRegex()" />
+          </div>
+        </div>
+        <div id="regexError" class="error-msg"></div>
+
+        <div class="split-grid" style="margin-top: 12px;">
+          <div>
+            <label for="testString">Test String</label>
+            <textarea id="testString" class="code-area" style="min-height: 160px;" oninput="runRegex()">Vendor A GSTIN: 07AABCU9603R1ZM
+Vendor B GSTIN: 27AADCB2230M1Z2
+Invalid sample: 99INVALID123</textarea>
+          </div>
+          <div>
+            <label>Highlighted Matches (<span id="matchCount">0</span> found)</label>
+            <div id="highlightedResult" class="highlight-box"></div>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Matched Text</th>
+                <th>Index</th>
+                <th>Capture Groups</th>
+              </tr>
+            </thead>
+            <tbody id="matchRows"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card editorial-card">
+        <h2>How to Use the Regex Tester</h2>
+        <p>Regular expressions are essential for validating user input, parsing server logs, and checking SKU/barcode formats. This live tester evaluates JavaScript RegExp patterns as you type and highlights every match and capture group immediately.</p>
+        <ol>
+          <li>Enter your pattern without surrounding slashes (e.g. <code>^[A-Z0-9-]+$</code>) and set flags such as <code>g</code> (global) or <code>i</code> (case-insensitive).</li>
+          <li>Paste sample text or click one of the <strong>Quick Pattern Presets</strong> above to load tested validation rules.</li>
+          <li>Inspect the highlighted preview and capture-group table below to verify edge cases.</li>
+        </ol>
+
+        <h2>Common Regex Cheat Sheet</h2>
+        <ul>
+          <li><code>\d</code> / <code>\w</code> / <code>\s</code>: Digit, word character, or whitespace.</li>
+          <li><code>+</code>, <code>*</code>, <code>?</code>, <code>{n,m}</code>: Quantifiers for 1+, 0+, optional, or exact range repeats.</li>
+          <li><code>^</code> and <code>$</code>: Start and end of string/line anchors.</li>
+          <li><code>(group)</code> and <code>(?:non-capturing)</code>: Grouping sub-expressions.</li>
+        </ul>
+
+        <h2>Frequently Asked Questions</h2>
+        <div class="faq-item">
+          <h3>How accurate is the Indian GSTIN preset?</h3>
+          <p>It validates the official 15-character GSTIN structure: 2-digit state code, 10-character PAN, entity number, literal <code>Z</code>, and checksum digit.</p>
+        </div>
+        <div class="faq-item">
+          <h3>Are my test strings or log snippets sent to a server?</h3>
+          <p>No. All regular expression matching runs locally inside your browser.</p>
+        </div>
+      </div>
+    </main>
+
+    <aside>
+      <div class="ad-slot ad-slot-sidebar">
+        <div>Advertisement Space</div>
+        <div style="font-size:0.75rem; margin-top:4px;">300x250 / 300x600 Sidebar</div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div id="site-footer"></div>
+
+<script src="assets/js/main.js"></script>
+<script>
+  const PRESETS = {
+    email: {
+      pattern: '[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}',
+      flags: 'g',
+      sample: 'Contact support@devship.tools or sales.india@company.co.in for quotes.'
+    },
+    gstin: {
+      pattern: '\\d{2}[A-Z]{5}\\d{4}[A-Z]{1}[A-Z\\d]{1}Z[A-Z\\d]{1}',
+      flags: 'g',
+      sample: 'Vendor A GSTIN: 07AABCU9603R1ZM\nVendor B GSTIN: 27AADCB2230M1Z2\nInvalid sample: 99INVALID123'
+    },
+    phone: {
+      pattern: '\\+?[1-9]\\d{1,14}',
+      flags: 'g',
+      sample: 'Dispatch: +919811012345, US Office: +14155552671'
+    },
+    ipv4: {
+      pattern: '\\b(?:(?:25[0-5]|2[0-4]\\d|[01]?\\d\\d?)\\.){3}(?:25[0-5]|2[0-4]\\d|[01]?\\d\\d?)\\b',
+      flags: 'g',
+      sample: 'Printer Zebra-01 at 192.168.1.45, Gateway 10.0.0.1 (bad: 999.1.2.3)'
+    },
+    ean13: {
+      pattern: '\\b\\d{13}\\b',
+      flags: 'g',
+      sample: 'Retail EANs: 8901234567890, 4006381333931 (ignore 12345)'
+    },
+    sku: {
+      pattern: 'SKU-[A-Z0-9]{4,8}',
+      flags: 'g',
+      sample: 'Items picked: SKU-10045, SKU-A99B2, invalid SKU-12'
+    }
+  };
+
+  function applyPattern(key) {
+    const p = PRESETS[key];
+    if (!p) return;
+    document.getElementById('regexPattern').value = p.pattern;
+    document.getElementById('regexFlags').value = p.flags;
+    document.getElementById('testString').value = p.sample;
+    runRegex();
+  }
+
+  function escapeHtml(str) {
+    return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function runRegex() {
+    const pattern = document.getElementById('regexPattern').value;
+    const flags = document.getElementById('regexFlags').value;
+    const text = document.getElementById('testString').value;
+    const errEl = document.getElementById('regexError');
+    const hlEl = document.getElementById('highlightedResult');
+    const rowsEl = document.getElementById('matchRows');
+    const countEl = document.getElementById('matchCount');
+
+    errEl.textContent = '';
+    rowsEl.innerHTML = '';
+
+    if (!pattern) {
+      hlEl.textContent = text;
+      countEl.textContent = '0';
+      return;
+    }
+
+    try {
+      const re = new RegExp(pattern, flags);
+      const matches = [];
+      if (flags.includes('g')) {
+        let m;
+        while ((m = re.exec(text)) !== null) {
+          matches.push(m);
+          if (m[0] === '') re.lastIndex++;
+        }
+      } else {
+        const m = re.exec(text);
+        if (m) matches.push(m);
+      }
+
+      countEl.textContent = matches.length;
+
+      let html = '';
+      let lastIdx = 0;
+      matches.forEach((m, idx) => {
+        html += escapeHtml(text.slice(lastIdx, m.index));
+        html += `<mark>${escapeHtml(m[0])}</mark>`;
+        lastIdx = m.index + m[0].length;
+
+        const tr = document.createElement('tr');
+        const groups = m.slice(1).map((g, gi) => `$${gi + 1}: ${g === undefined ? 'undefined' : g}`).join(', ') || 'None';
+        tr.innerHTML = `<td>${idx + 1}</td><td><code>${escapeHtml(m[0])}</code></td><td>${m.index}</td><td>${escapeHtml(groups)}</td>`;
+        rowsEl.appendChild(tr);
+      });
+      html += escapeHtml(text.slice(lastIdx));
+      hlEl.innerHTML = html;
+    } catch (e) {
+      errEl.textContent = 'Invalid Regular Expression: ' + e.message;
+      hlEl.textContent = text;
+      countEl.textContent = '0';
+    }
+  }
+
+  window.addEventListener('DOMContentLoaded', runRegex);
+</script>
+</body>
+</html>

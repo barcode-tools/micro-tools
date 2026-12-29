@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Free Online SQL Formatter &amp; Beautifier - DevShip Utility Suite</title>
+  <meta name="description" content="Format, indent, uppercase keywords, or minify messy SQL queries locally in your browser. Supports T-SQL, MySQL, and PostgreSQL with zero server uploads." />
+  <link rel="stylesheet" href="assets/css/styles.css" />
+</head>
+<body>
+
+<div id="site-navbar"></div>
+
+<section class="hero hero-compact">
+  <h1>SQL Formatter &amp; Beautifier</h1>
+  <p>Clean up, indent, capitalize keywords, or minify SQL queries 100% offline in your browser</p>
+</section>
+
+<div class="container">
+  <div class="ad-slot ad-slot-header">Advertisement Space &mdash; Header Banner (728x90 Responsive)</div>
+
+  <div class="page-with-sidebar">
+    <main>
+      <div class="card">
+        <div class="form-grid" style="margin-bottom: 16px;">
+          <div>
+            <label for="indentSize">Indentation</label>
+            <select id="indentSize">
+              <option value="2">2 Spaces</option>
+              <option value="4" selected>4 Spaces</option>
+              <option value="tab">Tab</option>
+            </select>
+          </div>
+          <div>
+            <label for="keywordCase">Keyword Case</label>
+            <select id="keywordCase">
+              <option value="upper" selected>UPPERCASE (SELECT, FROM)</option>
+              <option value="lower">lowercase (select, from)</option>
+              <option value="preserve">Preserve Original</option>
+            </select>
+          </div>
+          <div class="btn-row" style="margin-top:0;">
+            <button class="btn" onclick="formatSQL()">Format SQL</button>
+            <button class="btn btn-secondary" onclick="minifySQL()">Minify</button>
+            <button class="btn btn-secondary" onclick="loadSample()">Sample</button>
+          </div>
+        </div>
+
+        <div class="split-grid">
+          <div>
+            <div class="output-header">
+              <label for="sqlInput" style="margin:0;">Raw SQL Query</label>
+              <button class="btn btn-secondary btn-sm" onclick="document.getElementById('sqlInput').value=''; document.getElementById('sqlOutput').value='';">Clear</button>
+            </div>
+            <textarea id="sqlInput" class="code-area" placeholder="Paste your SQL query here...">select o.order_id, o.customer_name, c.email, sum(oi.quantity * oi.unit_price) as total_amount from orders o inner join customers c on o.customer_id = c.customer_id left join order_items oi on o.order_id = oi.order_id where o.order_date >= '2026-01-01' and o.status in ('PAID', 'SHIPPED') group by o.order_id, o.customer_name, c.email having sum(oi.quantity * oi.unit_price) > 500 order by total_amount desc;</textarea>
+          </div>
+          <div>
+            <div class="output-header">
+              <label for="sqlOutput" style="margin:0;">Formatted Output</label>
+              <button class="btn btn-success btn-sm" onclick="copyTextToClipboard(document.getElementById('sqlOutput').value, 'Formatted SQL')">Copy SQL</button>
+            </div>
+            <textarea id="sqlOutput" class="code-area" readonly></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="card editorial-card">
+        <h2>How to Format &amp; Beautify SQL Queries</h2>
+        <p>Working with minified or single-line SQL queries copied from application logs, ORM debuggers, or legacy stored procedures makes debugging difficult. This client-side SQL formatter restructures raw SQL into clean, readable blocks without ever sending your database schema or query parameters to an external server.</p>
+        <ol>
+          <li>Paste your raw <code>SELECT</code>, <code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code>, or <code>CREATE TABLE</code> statement into the <strong>Raw SQL Query</strong> box.</li>
+          <li>Choose your preferred indentation (2 spaces, 4 spaces, or tabs) and keyword casing.</li>
+          <li>Click <strong>Format SQL</strong> to indent clauses, joins, and conditions, or click <strong>Minify</strong> to compress a multi-line query into a compact single line for configuration files.</li>
+          <li>Use <strong>Copy SQL</strong> to copy the result straight into SSMS, DBeaver, pgAdmin, or your code editor.</li>
+        </ol>
+
+        <h2>Supported SQL Dialects &amp; Rules</h2>
+        <p>The formatter tokenizes string literals and comments safely before applying line breaks on major SQL clauses (<code>SELECT</code>, <code>FROM</code>, <code>WHERE</code>, <code>INNER JOIN</code>, <code>LEFT JOIN</code>, <code>GROUP BY</code>, <code>HAVING</code>, <code>ORDER BY</code>, <code>UNION</code>, and <code>AND</code>/<code>OR</code>), making it compatible with SQL Server (T-SQL), PostgreSQL, MySQL, Oracle, and SQLite.</p>
+
+        <h2>Frequently Asked Questions</h2>
+        <div class="faq-item">
+          <h3>Are my SQL queries or table names uploaded anywhere?</h3>
+          <p>No. All tokenization and formatting execute locally in your browser using JavaScript, keeping proprietary database schemas and production queries private.</p>
+        </div>
+        <div class="faq-item">
+          <h3>Will formatting alter text inside single-quoted string literals?</h3>
+          <p>No. Quoted strings like <code>'select from where'</code> and SQL comments (<code>--</code> or <code>/* ... */</code>) are preserved untouched.</p>
+        </div>
+        <div class="faq-item">
+          <h3>When should I use the Minify option?</h3>
+          <p>Minifying removes redundant whitespace and newlines, which is ideal when embedding SQL queries inside JSON configs, C# string literals, or URLs.</p>
+        </div>
+      </div>
+    </main>
+
+    <aside>
+      <div class="ad-slot ad-slot-sidebar">
+        <div>Advertisement Space</div>
+        <div style="font-size:0.75rem; margin-top:4px;">300x250 / 300x600 Sidebar</div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div id="site-footer"></div>
+
+<script src="assets/js/main.js"></script>
+<script>
+  const CLAUSE_BREAKS = [
+    'SELECT', 'FROM', 'WHERE', 'GROUP BY', 'HAVING', 'ORDER BY',
+    'INNER JOIN', 'LEFT JOIN', 'RIGHT JOIN', 'FULL JOIN', 'FULL OUTER JOIN',
+    'LEFT OUTER JOIN', 'RIGHT OUTER JOIN', 'CROSS JOIN', 'JOIN',
+    'UNION ALL', 'UNION', 'INSERT INTO', 'VALUES', 'UPDATE', 'SET',
+    'DELETE FROM', 'CREATE TABLE', 'ALTER TABLE', 'LIMIT', 'OFFSET', 'ON'
+  ];
+
+  const ALL_KEYWORDS = new Set([
+    'SELECT', 'DISTINCT', 'FROM', 'WHERE', 'AND', 'OR', 'NOT', 'IN', 'IS', 'NULL',
+    'AS', 'ON', 'JOIN', 'INNER', 'LEFT', 'RIGHT', 'FULL', 'OUTER', 'CROSS',
+    'GROUP', 'BY', 'HAVING', 'ORDER', 'ASC', 'DESC', 'LIMIT', 'OFFSET',
+    'UNION', 'ALL', 'INSERT', 'INTO', 'VALUES', 'UPDATE', 'SET', 'DELETE',
+    'CREATE', 'TABLE', 'ALTER', 'DROP', 'INDEX', 'PRIMARY', 'KEY', 'FOREIGN',
+    'REFERENCES', 'DEFAULT', 'CONSTRAINT', 'CASE', 'WHEN', 'THEN', 'ELSE', 'END',
+    'BETWEEN', 'LIKE', 'EXISTS', 'TOP', 'WITH', 'NOLOCK', 'COUNT', 'SUM', 'AVG', 'MIN', 'MAX'
+  ]);
+
+  function tokenizeSQL(sql) {
+    const tokens = [];
+    const regex = /(--[^\n]*|\/\*[\s\S]*?\*\/|'(?:''|[^'])*'|"(?:""|[^"])*"|\[[^\]]*\]|[(),;.]|\s+|[^\s(),;.']+)/g;
+    let match;
+    while ((match = regex.exec(sql)) !== null) {
+      tokens.push(match[0]);
+    }
+    return tokens;
+  }
+
+  function applyCase(word, mode) {
+    if (mode === 'upper') return word.toUpperCase();
+    if (mode === 'lower') return word.toLowerCase();
+    return word;
+  }
+
+  function formatSQL() {
+    const raw = document.getElementById('sqlInput').value;
+    const indentOpt = document.getElementById('indentSize').value;
+    const indentUnit = indentOpt === 'tab' ? '\t' : ' '.repeat(parseInt(indentOpt, 10));
+    const caseMode = document.getElementById('keywordCase').value;
+
+    const tokens = tokenizeSQL(raw).filter(t => !/^\s+$/.test(t));
+    let out = [];
+    let depth = 0;
+
+    for (let i = 0; i < tokens.length; i++) {
+      let tok = tokens[i];
+      const upper = tok.toUpperCase();
+      const next = tokens[i + 1] ? tokens[i + 1].toUpperCase() : '';
+      const next2 = tokens[i + 2] ? tokens[i + 2].toUpperCase() : '';
+
+      const isCommentOrString = tok.startsWith("'") || tok.startsWith('"') || tok.startsWith('--') || tok.startsWith('/*');
+
+      if (!isCommentOrString && ALL_KEYWORDS.has(upper)) {
+        tok = applyCase(tok, caseMode);
+      }
+
+      if (tok === '(') {
+        out.push('(');
+        depth++;
+        continue;
+      }
+      if (tok === ')') {
+        depth = Math.max(0, depth - 1);
+        out.push('\n' + indentUnit.repeat(depth) + ')');
+        continue;
+      }
+      if (tok === ',') {
+        out.push(',\n' + indentUnit.repeat(depth + 1));
+        continue;
+      }
+      if (tok === ';') {
+        out.push(';\n\n');
+        continue;
+      }
+
+      const threeWord = `${upper} ${next} ${next2}`;
+      const twoWord = `${upper} ${next}`;
+      let matchedClause = null;
+      let skip = 0;
+
+      if (!isCommentOrString) {
+        if (CLAUSE_BREAKS.includes(threeWord)) {
+          matchedClause = applyCase(threeWord, caseMode);
+          skip = 2;
+        } else if (CLAUSE_BREAKS.includes(twoWord)) {
+          matchedClause = applyCase(twoWord, caseMode);
+          skip = 1;
+        } else if (CLAUSE_BREAKS.includes(upper)) {
+          matchedClause = tok;
+        }
+      }
+
+      if (matchedClause) {
+        const prefix = out.length === 0 ? '' : '\n' + indentUnit.repeat(depth);
+        const extra = (matchedClause.toUpperCase() === 'SELECT') ? '\n' + indentUnit.repeat(depth + 1) : ' ';
+        out.push(prefix + matchedClause + extra);
+        i += skip;
+        continue;
+      }
+
+      if (!isCommentOrString && (upper === 'AND' || upper === 'OR')) {
+        out.push('\n' + indentUnit.repeat(depth + 1) + tok + ' ');
+        continue;
+      }
+
+      const prevStr = out.length ? out[out.length - 1] : '';
+      const needsSpace = prevStr && !prevStr.endsWith(' ') && !prevStr.endsWith('\n') && !prevStr.endsWith('(') && tok !== '.';
+      if (needsSpace && prevStr !== '.') {
+        out.push(' ' + tok);
+      } else {
+        out.push(tok);
+      }
+    }
+
+    document.getElementById('sqlOutput').value = out.join('').replace(/[ \t]+\n/g, '\n').trim();
+  }
+
+  function minifySQL() {
+    const raw = document.getElementById('sqlInput').value;
+    const tokens = tokenizeSQL(raw);
+    let result = '';
+    for (let i = 0; i < tokens.length; i++) {
+      const tok = tokens[i];
+      if (tok.startsWith('--')) continue;
+      if (/^\s+$/.test(tok)) {
+        if (result && !result.endsWith(' ') && !result.endsWith('(')) result += ' ';
+      } else {
+        result += tok;
+      }
+    }
+    document.getElementById('sqlOutput').value = result.replace(/\s*([(),;])\s*/g, '$1 ').replace(/\s+/g, ' ').trim();
+  }
+
+  function loadSample() {
+    document.getElementById('sqlInput').value =
+      "SELECT p.sku, p.product_name, w.warehouse_code, SUM(i.qty_on_hand) AS available_stock FROM inventory i INNER JOIN products p ON i.product_id = p.product_id LEFT JOIN warehouses w ON i.warehouse_id = w.warehouse_id WHERE i.is_active = 1 AND i.qty_on_hand > 0 GROUP BY p.sku, p.product_name, w.warehouse_code ORDER BY available_stock DESC;";
+    formatSQL();
+  }
+
+  window.addEventListener('DOMContentLoaded', formatSQL);
+</script>
+</body>
+</html>

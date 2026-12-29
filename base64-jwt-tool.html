@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Base64 Encoder/Decoder &amp; JWT Inspector - DevShip Utility Suite</title>
+  <meta name="description" content="Decode JSON Web Tokens (JWT) header and payload claims, check token expiration, and encode or decode UTF-8 / URL-safe Base64 strings locally in your browser." />
+  <link rel="stylesheet" href="assets/css/styles.css" />
+</head>
+<body>
+
+<div id="site-navbar"></div>
+
+<section class="hero hero-compact">
+  <h1>Base64 Encoder/Decoder &amp; JWT Inspector</h1>
+  <p>Inspect JWT headers, claims, and expiration timestamps or encode/decode Base64 safely offline</p>
+</section>
+
+<div class="container">
+  <div class="ad-slot ad-slot-header">Advertisement Space &mdash; Header Banner (728x90 Responsive)</div>
+
+  <div class="page-with-sidebar">
+    <main>
+      <div class="card">
+        <div class="tabs">
+          <button class="tab-btn active" onclick="switchTab('jwtTab', this)">JWT Inspector</button>
+          <button class="tab-btn" onclick="switchTab('b64Tab', this)">Base64 Encode / Decode</button>
+        </div>
+
+        <!-- JWT Panel -->
+        <div id="jwtTab" class="tab-panel active">
+          <div class="output-header">
+            <label for="jwtInput" style="margin:0;">Paste Encoded JWT Token</label>
+            <button class="btn btn-secondary btn-sm" onclick="loadSampleJwt()">Load Sample JWT</button>
+          </div>
+          <textarea id="jwtInput" class="code-area" style="min-height: 110px;" oninput="decodeJWT()">eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c3JfMTA0OTIiLCJuYW1lIjoiUmFodWwgU2hhcm1hIiwicm9sZSI6IndhcmVob3VzZV9hZG1pbiIsImlhdCI6MTczNTQ1MDAwMCwiZXhwIjoxODkzNDQwMDAwfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c</textarea>
+          <div id="jwtStatus" style="margin-top:10px; font-weight:600; font-size:0.9rem;"></div>
+
+          <div class="split-grid" style="margin-top: 16px;">
+            <div>
+              <div class="output-header">
+                <label for="jwtHeader" style="margin:0;">Decoded Header</label>
+                <button class="btn btn-success btn-sm" onclick="copyTextToClipboard(document.getElementById('jwtHeader').value, 'JWT Header')">Copy</button>
+              </div>
+              <textarea id="jwtHeader" class="code-area" style="min-height: 200px;" readonly></textarea>
+            </div>
+            <div>
+              <div class="output-header">
+                <label for="jwtPayload" style="margin:0;">Decoded Payload (Claims)</label>
+                <button class="btn btn-success btn-sm" onclick="copyTextToClipboard(document.getElementById('jwtPayload').value, 'JWT Payload')">Copy</button>
+              </div>
+              <textarea id="jwtPayload" class="code-area" style="min-height: 200px;" readonly></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- Base64 Panel -->
+        <div id="b64Tab" class="tab-panel">
+          <div style="margin-bottom: 12px;">
+            <label style="display:inline-flex; align-items:center; gap:8px; font-weight:500; cursor:pointer;">
+              <input type="checkbox" id="urlSafe" style="width:auto;" />
+              Use URL-Safe Base64 (<code>-</code> and <code>_</code> instead of <code>+</code> and <code>/</code>)
+            </label>
+          </div>
+          <div class="split-grid">
+            <div>
+              <label for="b64Plain">Plain Text (UTF-8)</label>
+              <textarea id="b64Plain" class="code-area" style="min-height: 220px;" placeholder="Enter text to encode...">{"apiKey":"devship_live_2026","warehouse":"DEL-01"}</textarea>
+              <div class="btn-row">
+                <button class="btn" onclick="encodeB64()">Encode to Base64 &rarr;</button>
+              </div>
+            </div>
+            <div>
+              <div class="output-header">
+                <label for="b64Encoded" style="margin:0;">Base64 String</label>
+                <button class="btn btn-success btn-sm" onclick="copyTextToClipboard(document.getElementById('b64Encoded').value, 'Base64')">Copy</button>
+              </div>
+              <textarea id="b64Encoded" class="code-area" style="min-height: 220px;" placeholder="Paste Base64 string to decode..."></textarea>
+              <div class="btn-row">
+                <button class="btn btn-secondary" onclick="decodeB64()">&larr; Decode to Text</button>
+              </div>
+            </div>
+          </div>
+          <div id="b64Error" class="error-msg"></div>
+        </div>
+      </div>
+
+      <div class="card editorial-card">
+        <h2>Why Inspect JWTs &amp; Base64 Locally?</h2>
+        <p>JSON Web Tokens (JWTs) carry user IDs, roles, API scopes, and session metadata inside their Base64Url-encoded payload. Pasting live production Bearer tokens into third-party websites risks leaking credentials. This utility decodes tokens 100% locally in browser memory.</p>
+        <ol>
+          <li>Paste any 3-part <code>header.payload.signature</code> JWT string into the <strong>JWT Inspector</strong> tab.</li>
+          <li>View formatted JSON for both Header (<code>alg</code>, <code>typ</code>) and Payload claims, plus automatic <code>exp</code> / <code>iat</code> timestamp validation.</li>
+          <li>Switch to the <strong>Base64 Encode / Decode</strong> tab for UTF-8 safe or URL-safe Base64 conversions.</li>
+        </ol>
+
+        <h2>Frequently Asked Questions</h2>
+        <div class="faq-item">
+          <h3>Does this tool verify the cryptographic JWT signature?</h3>
+          <p>No. Signature verification requires your server's secret key or public key. This tool safely decodes and inspects the readable header and payload claims.</p>
+        </div>
+        <div class="faq-item">
+          <h3>Does Base64 support Unicode / Hindi / Emoji characters?</h3>
+          <p>Yes. Unlike naive <code>btoa()</code> calls that throw errors on non-ASCII characters, this tool uses <code>TextEncoder</code> and <code>TextDecoder</code> for full UTF-8 support.</p>
+        </div>
+      </div>
+    </main>
+
+    <aside>
+      <div class="ad-slot ad-slot-sidebar">
+        <div>Advertisement Space</div>
+        <div style="font-size:0.75rem; margin-top:4px;">300x250 / 300x600 Sidebar</div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div id="site-footer"></div>
+
+<script src="assets/js/main.js"></script>
+<script>
+  function switchTab(tabId, btn) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(tabId).classList.add('active');
+  }
+
+  function decodeBase64Url(str) {
+    let b64 = str.replace(/-/g, '+').replace(/_/g, '/');
+    while (b64.length % 4) b64 += '=';
+    const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+    return new TextDecoder().decode(bytes);
+  }
+
+  function decodeJWT() {
+    const token = document.getElementById('jwtInput').value.trim();
+    const headerEl = document.getElementById('jwtHeader');
+    const payloadEl = document.getElementById('jwtPayload');
+    const statusEl = document.getElementById('jwtStatus');
+
+    if (!token) {
+      headerEl.value = '';
+      payloadEl.value = '';
+      statusEl.textContent = '';
+      return;
+    }
+
+    const parts = token.split('.');
+    if (parts.length !== 3) {
+      statusEl.className = 'error-msg';
+      statusEl.textContent = 'Invalid JWT format: expected 3 dot-separated parts (header.payload.signature).';
+      headerEl.value = '';
+      payloadEl.value = '';
+      return;
+    }
+
+    try {
+      const headerObj = JSON.parse(decodeBase64Url(parts[0]));
+      const payloadObj = JSON.parse(decodeBase64Url(parts[1]));
+      headerEl.value = JSON.stringify(headerObj, null, 2);
+      payloadEl.value = JSON.stringify(payloadObj, null, 2);
+
+      if (payloadObj.exp) {
+        const expMs = payloadObj.exp * 1000;
+        const expDate = new Date(expMs).toUTCString();
+        if (Date.now() > expMs) {
+          statusEl.className = 'error-msg';
+          statusEl.textContent = `Token Expired on ${expDate}`;
+        } else {
+          statusEl.className = 'success-msg';
+          statusEl.textContent = `Valid Structure \u2022 Expires on ${expDate}`;
+        }
+      } else {
+        statusEl.className = 'success-msg';
+        statusEl.textContent = 'Decoded successfully (no exp claim present).';
+      }
+    } catch (e) {
+      statusEl.className = 'error-msg';
+      statusEl.textContent = 'Failed to decode JWT: ' + e.message;
+    }
+  }
+
+  function loadSampleJwt() {
+    document.getElementById('jwtInput').value =
+      'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c3JfMTA0OTIiLCJuYW1lIjoiUmFodWwgU2hhcm1hIiwicm9sZSI6IndhcmVob3VzZV9hZG1pbiIsImlhdCI6MTczNTQ1MDAwMCwiZXhwIjoxODkzNDQwMDAwfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c';
+    decodeJWT();
+  }
+
+  function encodeB64() {
+    const err = document.getElementById('b64Error');
+    err.textContent = '';
+    try {
+      const plain = document.getElementById('b64Plain').value;
+      const bytes = new TextEncoder().encode(plain);
+      let bin = '';
+      bytes.forEach(b => { bin += String.fromCharCode(b); });
+      let encoded = btoa(bin);
+      if (document.getElementById('urlSafe').checked) {
+        encoded = encoded.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      }
+      document.getElementById('b64Encoded').value = encoded;
+    } catch (e) {
+      err.textContent = 'Encoding error: ' + e.message;
+    }
+  }
+
+  function decodeB64() {
+    const err = document.getElementById('b64Error');
+    err.textContent = '';
+    try {
+      const encoded = document.getElementById('b64Encoded').value.trim();
+      document.getElementById('b64Plain').value = decodeBase64Url(encoded);
+    } catch (e) {
+      err.textContent = 'Invalid Base64 string: ' + e.message;
+    }
+  }
+
+  window.addEventListener('DOMContentLoaded', function () {
+    decodeJWT();
+    encodeB64();
+  });
+</script>
+</body>
+</html>

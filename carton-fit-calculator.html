@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Master Carton &amp; Pallet Fit Estimator - DevShip Utility Suite</title>
+  <meta name="description" content="Calculate how many unit boxes fit inside a master carton or Euro/ISO pallet. Computes optimal orientation, layer count, space utilization %, and total weight." />
+  <link rel="stylesheet" href="assets/css/styles.css" />
+  <style>
+    .pallet-canvas-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 18px;
+      margin-top: 18px;
+    }
+    #fitCanvas {
+      max-width: 100%;
+      height: auto;
+      background: #fff;
+      border: 2px solid #334155;
+    }
+  </style>
+</head>
+<body>
+
+<div id="site-navbar"></div>
+
+<section class="hero hero-compact">
+  <h1>Master Carton &amp; Pallet Fit Estimator</h1>
+  <p>Optimize box orientation, layer count, and volume utilization for cartons and Euro/ISO pallets</p>
+</section>
+
+<div class="container">
+  <div class="ad-slot ad-slot-header">Advertisement Space &mdash; Header Banner (728x90 Responsive)</div>
+
+  <div class="page-with-sidebar">
+    <main>
+      <div class="card">
+        <h2>1. Unit Box Dimensions</h2>
+        <div class="form-grid">
+          <div>
+            <label for="boxL">Box Length (cm)</label>
+            <input type="number" id="boxL" value="25" min="1" step="0.5" oninput="calculateFit()" />
+          </div>
+          <div>
+            <label for="boxW">Box Width (cm)</label>
+            <input type="number" id="boxW" value="18" min="1" step="0.5" oninput="calculateFit()" />
+          </div>
+          <div>
+            <label for="boxH">Box Height (cm)</label>
+            <input type="number" id="boxH" value="15" min="1" step="0.5" oninput="calculateFit()" />
+          </div>
+          <div>
+            <label for="boxWt">Box Weight (kg)</label>
+            <input type="number" id="boxWt" value="1.8" min="0" step="0.1" oninput="calculateFit()" />
+          </div>
+        </div>
+
+        <h2 style="margin-top: 22px;">2. Outer Carton / Pallet Dimensions</h2>
+        <div class="form-grid">
+          <div>
+            <label for="outerPreset">Quick Preset</label>
+            <select id="outerPreset" onchange="applyOuterPreset()">
+              <option value="120,80,150">Euro Pallet (120 &times; 80 &times; 150 cm)</option>
+              <option value="120,100,150">ISO / Standard Pallet (120 &times; 100 &times; 150 cm)</option>
+              <option value="121.9,101.6,152.4">US GMA Pallet (48 &times; 40 &times; 60 in)</option>
+              <option value="60,40,40">Master Carton (60 &times; 40 &times; 40 cm)</option>
+            </select>
+          </div>
+          <div>
+            <label for="outL">Outer Length (cm)</label>
+            <input type="number" id="outL" value="120" min="1" step="0.5" oninput="calculateFit()" />
+          </div>
+          <div>
+            <label for="outW">Outer Width (cm)</label>
+            <input type="number" id="outW" value="80" min="1" step="0.5" oninput="calculateFit()" />
+          </div>
+          <div>
+            <label for="outH">Max Stack Height (cm)</label>
+            <input type="number" id="outH" value="150" min="1" step="0.5" oninput="calculateFit()" />
+          </div>
+        </div>
+
+        <div style="margin-top: 14px;">
+          <label style="display: inline-flex; align-items: center; gap: 8px; font-weight: 500; cursor: pointer;">
+            <input type="checkbox" id="allowTilt" style="width: auto;" onchange="calculateFit()" />
+            Allow 3D tilting (check all 6 orientations; uncheck to keep boxes upright)
+          </label>
+        </div>
+
+        <div class="summary-grid">
+          <div class="stat-box">
+            <div class="stat-label">Total Boxes Fit</div>
+            <div class="val" id="resTotalBoxes" style="color:var(--primary);">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Boxes per Layer</div>
+            <div class="val" id="resPerLayer">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Total Layers</div>
+            <div class="val" id="resLayers">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Volume Utilization</div>
+            <div class="val" id="resUtil">0%</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Total Cargo Weight</div>
+            <div class="val" id="resWeight">0 kg</div>
+          </div>
+        </div>
+
+        <div class="pallet-canvas-wrap">
+          <div style="font-weight:600; font-size:0.9rem; margin-bottom:10px;" id="layerDesc">Top-Down Layer Layout</div>
+          <canvas id="fitCanvas" width="480" height="320"></canvas>
+        </div>
+      </div>
+
+      <div class="card editorial-card">
+        <h2>How Master Carton &amp; Pallet Fit Is Calculated</h2>
+        <p>Maximizing pallet and master carton density directly reduces freight cost per unit. This estimator evaluates orthogonal packing orientations (either upright-only or full 3D rotation) to find the arrangement that yields the highest total box count within your outer dimensions.</p>
+        <ul>
+          <li><strong>Boxes per Layer:</strong> <code>floor(Outer L / Box L) &times; floor(Outer W / Box W)</code></li>
+          <li><strong>Layers:</strong> <code>floor(Outer H / Box H)</code></li>
+          <li><strong>Volume Utilization %:</strong> <code>(Total Boxes &times; Unit Volume) / Outer Volume &times; 100</code></li>
+        </ul>
+
+        <h2>Standard Pallet Dimensions Reference</h2>
+        <ul>
+          <li><strong>Euro Pallet (EPAL):</strong> 120 &times; 80 cm (47.2 &times; 31.5 in)</li>
+          <li><strong>ISO / UK / Asia Pallet:</strong> 120 &times; 100 cm (47.2 &times; 39.4 in)</li>
+          <li><strong>North America GMA Pallet:</strong> 121.9 &times; 101.6 cm (48 &times; 40 in)</li>
+        </ul>
+
+        <h2>Frequently Asked Questions</h2>
+        <div class="faq-item">
+          <h3>Should I keep "Allow 3D tilting" checked?</h3>
+          <p>Only if your product cartons have no "This Side Up" orientation restriction. For fragile or liquid goods, leave it unchecked to keep boxes upright.</p>
+        </div>
+        <div class="faq-item">
+          <h3>Does this account for pallet wood height?</h3>
+          <p>Enter your usable cargo stack height (for example, 150 cm usable cargo height on top of a 15 cm pallet base) in the <strong>Max Stack Height</strong> field.</p>
+        </div>
+      </div>
+    </main>
+
+    <aside>
+      <div class="ad-slot ad-slot-sidebar">
+        <div>Advertisement Space</div>
+        <div style="font-size:0.75rem; margin-top:4px;">300x250 / 300x600 Sidebar</div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div id="site-footer"></div>
+
+<script src="assets/js/main.js"></script>
+<script>
+  function applyOuterPreset() {
+    const [l, w, h] = document.getElementById('outerPreset').value.split(',').map(Number);
+    document.getElementById('outL').value = l;
+    document.getElementById('outW').value = w;
+    document.getElementById('outH').value = h;
+    calculateFit();
+  }
+
+  function calculateFit() {
+    const bL = parseFloat(document.getElementById('boxL').value) || 0;
+    const bW = parseFloat(document.getElementById('boxW').value) || 0;
+    const bH = parseFloat(document.getElementById('boxH').value) || 0;
+    const bWt = parseFloat(document.getElementById('boxWt').value) || 0;
+
+    const oL = parseFloat(document.getElementById('outL').value) || 0;
+    const oW = parseFloat(document.getElementById('outW').value) || 0;
+    const oH = parseFloat(document.getElementById('outH').value) || 0;
+
+    if (bL <= 0 || bW <= 0 || bH <= 0 || oL <= 0 || oW <= 0 || oH <= 0) return;
+
+    const allowTilt = document.getElementById('allowTilt').checked;
+    const orientations = allowTilt
+      ? [
+          [bL, bW, bH], [bW, bL, bH],
+          [bL, bH, bW], [bH, bL, bW],
+          [bW, bH, bL], [bH, bW, bL]
+        ]
+      : [[bL, bW, bH], [bW, bL, bH]];
+
+    let best = { total: 0, nx: 0, ny: 0, nz: 0, dim: [bL, bW, bH] };
+    orientations.forEach(([dl, dw, dh]) => {
+      const nx = Math.floor(oL / dl);
+      const ny = Math.floor(oW / dw);
+      const nz = Math.floor(oH / dh);
+      const total = nx * ny * nz;
+      if (total > best.total) {
+        best = { total, nx, ny, nz, dim: [dl, dw, dh] };
+      }
+    });
+
+    const perLayer = best.nx * best.ny;
+    const outerVol = oL * oW * oH;
+    const usedVol = best.total * (bL * bW * bH);
+    const util = outerVol > 0 ? (usedVol / outerVol) * 100 : 0;
+
+    document.getElementById('resTotalBoxes').textContent = best.total;
+    document.getElementById('resPerLayer').textContent = perLayer;
+    document.getElementById('resLayers').textContent = best.nz;
+    document.getElementById('resUtil').textContent = util.toFixed(1) + '%';
+    document.getElementById('resWeight').textContent = (best.total * bWt).toFixed(1) + ' kg';
+    document.getElementById('layerDesc').textContent =
+      `Top-Down Layer Layout (${best.nx} \u00d7 ${best.ny} = ${perLayer} boxes/layer, box footprint ${best.dim[0]} \u00d7 ${best.dim[1]} cm)`;
+
+    drawLayer(oL, oW, best.nx, best.ny, best.dim[0], best.dim[1]);
+  }
+
+  function drawLayer(oL, oW, nx, ny, dl, dw) {
+    const canvas = document.getElementById('fitCanvas');
+    const maxW = 460;
+    const maxH = 300;
+    const scale = Math.min(maxW / oL, maxH / oW);
+    canvas.width = Math.round(oL * scale);
+    canvas.height = Math.round(oW * scale);
+
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    for (let ix = 0; ix < nx; ix++) {
+      for (let iy = 0; iy < ny; iy++) {
+        const x = ix * dl * scale;
+        const y = iy * dw * scale;
+        const w = dl * scale;
+        const h = dw * scale;
+        ctx.fillStyle = '#3b82f6';
+        ctx.fillRect(x + 1, y + 1, Math.max(1, w - 2), Math.max(1, h - 2));
+        ctx.strokeStyle = '#1e3a8a';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(x + 1, y + 1, Math.max(1, w - 2), Math.max(1, h - 2));
+      }
+    }
+  }
+
+  window.addEventListener('DOMContentLoaded', calculateFit);
+</script>
+</body>
+</html>

@@ -3,65 +3,48 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Free JSON to C# Class &amp; SQL Table Generator</title>
+  <title>Free JSON to C# Class &amp; SQL Table Generator - DevShip Utility Suite</title>
   <meta name="description" content="Convert JSON to C# POCO classes and SQL Server CREATE TABLE scripts instantly in your browser. Free developer utility with copy button and nested object support." />
-  <style>
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: #f4f6f9; color: #1e293b; line-height: 1.6; }
-    header { background: #0f172a; color: #fff; padding: 16px 24px; text-align: center; }
-    header h1 { margin: 0; font-size: 1.5rem; }
-    .container { max-width: 1080px; margin: 24px auto; padding: 0 16px; }
-    .card { background: #fff; border-radius: 10px; padding: 24px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); margin-bottom: 24px; }
-    .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-bottom: 16px; }
-    .control-group { min-width: 180px; flex: 1; }
-    label { display: block; font-weight: 600; margin-bottom: 4px; font-size: 0.85rem; }
-    input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.95rem; }
-    textarea { font-family: 'Courier New', Courier, monospace; font-size: 0.9rem; resize: vertical; min-height: 300px; background: #f8fafc; }
-    .split-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-    @media (max-width: 768px) { .split-grid { grid-template-columns: 1fr; } }
-    .btn { background: #2563eb; color: #fff; border: none; padding: 10px 18px; border-radius: 6px; font-size: 0.95rem; font-weight: 600; cursor: pointer; }
-    .btn:hover { background: #1d4ed8; }
-    .btn-success { background: #10b981; }
-    .btn-success:hover { background: #059669; }
-    .error { color: #dc2626; font-weight: 600; margin-top: 8px; }
-    .ad-slot { background: #e2e8f0; color: #64748b; text-align: center; padding: 18px; border-radius: 6px; margin: 20px 0; font-size: 0.85rem; }
-    .output-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
-  </style>
+  <link rel="stylesheet" href="assets/css/styles.css" />
 </head>
 <body>
 
-<header>
+<div id="site-navbar"></div>
+
+<section class="hero hero-compact">
   <h1>JSON to C# Class &amp; SQL Table Generator</h1>
-  <p style="margin: 4px 0 0; opacity: 0.85;">Convert any JSON payload into clean C# models or SQL Server DDL scripts instantly</p>
-</header>
+  <p>Convert any JSON payload into clean C# POCO models or SQL Server DDL scripts instantly</p>
+</section>
 
 <div class="container">
-  <div class="ad-slot">Advertisement Space (728x90 Responsive)</div>
+  <div class="ad-slot ad-slot-header">Advertisement Space &mdash; Header Banner (728x90 Responsive)</div>
 
-  <div class="card">
-    <div class="controls">
-      <div class="control-group">
-        <label for="rootName">Class / Table Name</label>
-        <input type="text" id="rootName" value="OrderRecord" placeholder="e.g., Customer" />
-      </div>
-      <div class="control-group">
-        <label for="outputMode">Output Format</label>
-        <select id="outputMode" onchange="convertJson()">
-          <option value="csharp">C# POCO Classes (.NET)</option>
-          <option value="sql">SQL Server CREATE TABLE</option>
-        </select>
-      </div>
-      <div>
-        <button class="btn" onclick="convertJson()">Generate Code</button>
-      </div>
-    </div>
-
-    <div class="split-grid">
-      <div>
-        <div class="output-header">
-          <label for="jsonInput" style="margin:0;">Input JSON</label>
+  <div class="page-with-sidebar">
+    <main>
+      <div class="card">
+        <div class="form-grid" style="margin-bottom: 16px;">
+          <div>
+            <label for="rootName">Class / Table Name</label>
+            <input type="text" id="rootName" value="OrderRecord" placeholder="e.g., Customer" oninput="convertJson()" />
+          </div>
+          <div>
+            <label for="outputMode">Output Format</label>
+            <select id="outputMode" onchange="convertJson()">
+              <option value="csharp">C# POCO Classes (.NET)</option>
+              <option value="sql">SQL Server CREATE TABLE</option>
+            </select>
+          </div>
+          <div class="btn-row" style="margin-top:0;">
+            <button class="btn" onclick="convertJson()">Generate Code</button>
+          </div>
         </div>
-        <textarea id="jsonInput">{
+
+        <div class="split-grid">
+          <div>
+            <div class="output-header">
+              <label for="jsonInput" style="margin:0;">Input JSON</label>
+            </div>
+            <textarea id="jsonInput" class="code-area" oninput="convertJson()">{
   "orderId": 10245,
   "customerName": "Rahul Sharma",
   "isPaid": true,
@@ -72,45 +55,62 @@
     "pincode": "110093"
   }
 }</textarea>
-      </div>
+          </div>
 
-      <div>
-        <div class="output-header">
-          <label for="codeOutput" style="margin:0;">Generated Output</label>
-          <button class="btn btn-success" style="padding: 6px 12px; font-size: 0.8rem;" onclick="copyOutput()">Copy Code</button>
+          <div>
+            <div class="output-header">
+              <label for="codeOutput" style="margin:0;">Generated Output</label>
+              <button class="btn btn-success btn-sm" onclick="copyTextToClipboard(document.getElementById('codeOutput').value, 'Generated code')">Copy Code</button>
+            </div>
+            <textarea id="codeOutput" class="code-area" readonly></textarea>
+          </div>
         </div>
-        <textarea id="codeOutput" readonly></textarea>
+
+        <div id="errorMsg" class="error-msg"></div>
       </div>
-    </div>
 
-    <div id="errorMsg" class="error"></div>
-  </div>
+      <div class="card editorial-card">
+        <h2>How to Convert JSON to C# or SQL Server Tables</h2>
+        <p>This free developer utility runs directly inside your browser so API payloads, database schemas, and internal logs never leave your machine.</p>
+        <ol>
+          <li>Paste a valid JSON object (or an array containing at least one object) into the <strong>Input JSON</strong> panel.</li>
+          <li>Enter a desired <strong>Class / Table Name</strong> (for example, <code>ProductItem</code> or <code>Orders</code>).</li>
+          <li>Choose either <strong>C# POCO Classes</strong> for .NET applications or <strong>SQL Server CREATE TABLE</strong> to generate DDL scripts with inferred data types.</li>
+          <li>Click <strong>Copy Code</strong> and paste it straight into Visual Studio or SQL Server Management Studio (SSMS).</li>
+        </ol>
 
-  <!-- SEO & AdSense Approval Content Section -->
-  <div class="card">
-    <h2>How to Convert JSON to C# or SQL Server Tables</h2>
-    <p>This free developer utility runs directly inside your browser so API payloads, database schemas, and internal logs never leave your machine.</p>
-    <ol>
-      <li>Paste a valid JSON object (or an array containing at least one object) into the <strong>Input JSON</strong> panel.</li>
-      <li>Enter a desired <strong>Class / Table Name</strong> (for example, <code>ProductItem</code> or <code>Orders</code>).</li>
-      <li>Choose either <strong>C# POCO Classes</strong> for .NET applications or <strong>SQL Server CREATE TABLE</strong> to generate DDL scripts with inferred data types.</li>
-      <li>Click <strong>Copy Code</strong> and paste it straight into Visual Studio or SQL Server Management Studio (SSMS).</li>
-    </ol>
+        <h2>Data Type Mapping Reference</h2>
+        <ul>
+          <li><strong>Integers (e.g., 10245):</strong> Mapped to <code>int</code> (or <code>long</code> for large values) in C# and <code>INT</code> / <code>BIGINT</code> in SQL Server.</li>
+          <li><strong>Decimals (e.g., 2499.50):</strong> Mapped to <code>decimal</code> in C# and <code>DECIMAL(18, 2)</code> in SQL Server.</li>
+          <li><strong>Booleans:</strong> Mapped to <code>bool</code> in C# and <code>BIT</code> in SQL Server.</li>
+          <li><strong>ISO Dates &amp; Strings:</strong> ISO-8601 strings map to <code>DateTime</code> / <code>DATETIME2</code>; general strings map to <code>string</code> / <code>NVARCHAR(255)</code>.</li>
+        </ul>
 
-    <h2>Data Type Mapping Reference</h2>
-    <ul>
-      <li><strong>Integers (e.g., 10245):</strong> Mapped to <code>int</code> (or <code>long</code> for large values) in C# and <code>INT</code> / <code>BIGINT</code> in SQL Server.</li>
-      <li><strong>Decimals (e.g., 2499.50):</strong> Mapped to <code>decimal</code> in C# and <code>DECIMAL(18, 2)</code> in SQL Server.</li>
-      <li><strong>Booleans:</strong> Mapped to <code>bool</code> in C# and <code>BIT</code> in SQL Server.</li>
-      <li><strong>ISO Dates &amp; Strings:</strong> ISO-8601 strings map to <code>DateTime</code> / <code>DATETIME2</code>; general strings map to <code>string</code> / <code>NVARCHAR(255)</code>.</li>
-    </ul>
+        <h2>Frequently Asked Questions</h2>
+        <div class="faq-item">
+          <h3>Does this tool support nested JSON objects?</h3>
+          <p>Yes. When generating C# classes, nested objects automatically create separate classes in the output. For SQL Server, nested objects are represented as <code>NVARCHAR(MAX)</code> so you can store raw JSON safely.</p>
+        </div>
+        <div class="faq-item">
+          <h3>Is my JSON data uploaded to any server?</h3>
+          <p>No. Conversion is performed locally with JavaScript in your browser.</p>
+        </div>
+      </div>
+    </main>
 
-    <h2>Frequently Asked Questions</h2>
-    <p><strong>Does this tool support nested JSON objects?</strong><br />Yes. When generating C# classes, nested objects automatically create separate classes in the output. For SQL Server, nested objects are represented as <code>NVARCHAR(MAX)</code> so you can store raw JSON safely.</p>
-    <p><strong>Is my JSON data uploaded to any server?</strong><br />No. Conversion is performed locally with JavaScript in your browser.</p>
+    <aside>
+      <div class="ad-slot ad-slot-sidebar">
+        <div>Advertisement Space</div>
+        <div style="font-size:0.75rem; margin-top:4px;">300x250 / 300x600 Sidebar</div>
+      </div>
+    </aside>
   </div>
 </div>
 
+<div id="site-footer"></div>
+
+<script src="assets/js/main.js"></script>
 <script>
   function toPascalCase(str) {
     return str
@@ -200,14 +200,7 @@
     }
   }
 
-  function copyOutput() {
-    const output = document.getElementById("codeOutput");
-    output.select();
-    document.execCommand("copy");
-    alert("Code copied to clipboard!");
-  }
-
-  window.onload = convertJson;
+  window.addEventListener("DOMContentLoaded", convertJson);
 </script>
 </body>
 </html>

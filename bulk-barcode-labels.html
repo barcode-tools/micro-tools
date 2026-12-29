@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bulk QR &amp; Barcode Label Sheet Generator (A4 / Letter PDF) - DevShip</title>
+  <meta name="description" content="Generate multi-up print-ready A4 or Letter PDF barcode and QR code label sheets from pasted CSV data. 100% browser-based for warehouse and retail teams." />
+  <link rel="stylesheet" href="assets/css/styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <style>
+    .sheet-preview {
+      display: grid;
+      gap: 10px;
+      padding: 16px;
+      background: #f1f5f9;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      max-height: 520px;
+      overflow-y: auto;
+    }
+    .label-tile {
+      background: #fff;
+      border: 1px dashed #cbd5e1;
+      border-radius: 6px;
+      padding: 10px 8px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 110px;
+    }
+    .label-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #0f172a;
+      margin-bottom: 4px;
+      word-break: break-word;
+    }
+    .label-sub {
+      font-size: 0.72rem;
+      color: #475569;
+      margin-top: 3px;
+    }
+    .label-tile svg, .label-tile img, .label-tile canvas {
+      max-width: 100%;
+      height: auto;
+    }
+  </style>
+</head>
+<body>
+
+<div id="site-navbar"></div>
+
+<section class="hero hero-compact">
+  <h1>Bulk QR &amp; Barcode Label Sheet Generator</h1>
+  <p>Convert pasted CSV or SKU lists into multi-up print-ready A4 / Letter PDF label sheets</p>
+</section>
+
+<div class="container">
+  <div class="ad-slot ad-slot-header">Advertisement Space &mdash; Header Banner (728x90 Responsive)</div>
+
+  <div class="page-with-sidebar">
+    <main>
+      <div class="card">
+        <div class="form-grid">
+          <div>
+            <label for="labelSymbology">Symbology</label>
+            <select id="labelSymbology" onchange="renderLabels()">
+              <option value="CODE128">Code 128 Barcode</option>
+              <option value="CODE39">Code 39 Barcode</option>
+              <option value="QR">QR Code (2D)</option>
+            </select>
+          </div>
+          <div>
+            <label for="paperSize">Paper Size</label>
+            <select id="paperSize">
+              <option value="a4">A4 (210 &times; 297 mm)</option>
+              <option value="letter">US Letter (8.5 &times; 11 in)</option>
+            </select>
+          </div>
+          <div>
+            <label for="colsCount">Columns per Sheet</label>
+            <select id="colsCount" onchange="renderLabels()">
+              <option value="2">2 Columns</option>
+              <option value="3" selected>3 Columns</option>
+              <option value="4">4 Columns</option>
+            </select>
+          </div>
+          <div>
+            <label for="rowsPerPage">Rows per Page (PDF)</label>
+            <input type="number" id="rowsPerPage" value="7" min="2" max="12" />
+          </div>
+        </div>
+
+        <div style="margin-top: 16px;">
+          <div class="output-header">
+            <label for="csvData" style="margin:0;">Paste SKU / Label Data (<code>Code,Title,Subtitle</code> per line)</label>
+            <button class="btn btn-secondary btn-sm" onclick="loadSampleCsv()">Load Sample SKUs</button>
+          </div>
+          <textarea id="csvData" class="code-area" style="min-height: 150px;">SKU-1001,Wireless Barcode Scanner,Bin A-12
+SKU-1002,Thermal Label Roll 4x6,Bin B-04
+SKU-1003,USB-C Dock Hub,Bin C-09
+SKU-1004,Packing Tape 48mm,Bin A-03
+SKU-1005,Shipping Carton 60x40,Zone D-1
+SKU-1006,Pallet Wrap Film,Zone D-4</textarea>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn" onclick="renderLabels()">Preview Label Sheet</button>
+          <button class="btn btn-success" onclick="exportPDF()">Download Print-Ready PDF</button>
+          <button class="btn btn-secondary" onclick="window.print()">Print Page</button>
+        </div>
+        <div id="bulkError" class="error-msg"></div>
+
+        <div style="margin-top: 20px;">
+          <label>Live Sheet Preview (<span id="labelCount">0</span> labels)</label>
+          <div id="sheetPreview" class="sheet-preview"></div>
+        </div>
+      </div>
+
+      <div class="card editorial-card">
+        <h2>How to Generate Bulk Barcode &amp; QR Label Sheets</h2>
+        <p>Printing individual product stickers one by one wastes hours in warehouse receiving and e-commerce fulfillment. This bulk label generator turns any CSV list from Excel or Google Sheets into a clean, multi-up A4 or US Letter PDF sheet ready for laser, inkjet, or thermal printers.</p>
+        <ol>
+          <li>Paste one item per line in the format <code>BarcodeValue,Title,Subtitle</code> (Title and Subtitle are optional).</li>
+          <li>Select <strong>Code 128</strong> for standard warehouse SKUs, <strong>Code 39</strong> for industrial assets, or <strong>QR Code</strong> for URLs and compact tracking tags.</li>
+          <li>Choose your paper size (A4 or Letter) and grid layout (e.g., 3 columns &times; 7 rows = 21 labels per sheet).</li>
+          <li>Click <strong>Preview Label Sheet</strong> to verify scannability, then click <strong>Download Print-Ready PDF</strong>.</li>
+        </ol>
+
+        <h2>Best Practices for Label Printing</h2>
+        <p>Always print PDFs at <strong>100% / Actual Size</strong> in your PDF viewer print dialog (disable "Fit to Page") so label alignment matches pre-cut Avery or standard sticker sheets. For high-density SKUs, Code 128 produces narrower bars than Code 39.</p>
+
+        <h2>Frequently Asked Questions</h2>
+        <div class="faq-item">
+          <h3>How many labels can I generate at once?</h3>
+          <p>Because rendering runs locally in your browser, you can easily generate 100+ labels across multiple PDF pages without server timeouts.</p>
+        </div>
+        <div class="faq-item">
+          <h3>Can I paste directly from Microsoft Excel?</h3>
+          <p>Yes. Copy columns from Excel or export as CSV; both comma-separated and tab-separated rows are automatically parsed.</p>
+        </div>
+        <div class="faq-item">
+          <h3>Is my inventory or SKU list saved anywhere?</h3>
+          <p>No. All barcode rendering and PDF generation happen inside your browser's memory.</p>
+        </div>
+      </div>
+    </main>
+
+    <aside>
+      <div class="ad-slot ad-slot-sidebar">
+        <div>Advertisement Space</div>
+        <div style="font-size:0.75rem; margin-top:4px;">300x250 / 300x600 Sidebar</div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div id="site-footer"></div>
+
+<script src="assets/js/main.js"></script>
+<script>
+  let parsedRows = [];
+
+  function parseCsvRows() {
+    const raw = document.getElementById('csvData').value.trim();
+    if (!raw) return [];
+    return raw.split(/\r?\n/).map(line => line.trim()).filter(Boolean).map(line => {
+      const sep = line.includes('\t') ? '\t' : ',';
+      const parts = line.split(sep).map(p => p.trim());
+      return {
+        code: parts[0] || '',
+        title: parts[1] || '',
+        sub: parts[2] || ''
+      };
+    }).filter(r => r.code.length > 0);
+  }
+
+  function renderLabels() {
+    const symbology = document.getElementById('labelSymbology').value;
+    const cols = parseInt(document.getElementById('colsCount').value, 10) || 3;
+    const preview = document.getElementById('sheetPreview');
+    const err = document.getElementById('bulkError');
+    err.textContent = '';
+
+    parsedRows = parseCsvRows();
+    document.getElementById('labelCount').textContent = parsedRows.length;
+    preview.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+    preview.innerHTML = '';
+
+    parsedRows.forEach((row, idx) => {
+      const tile = document.createElement('div');
+      tile.className = 'label-tile';
+
+      if (row.title) {
+        const t = document.createElement('div');
+        t.className = 'label-title';
+        t.textContent = row.title;
+        tile.appendChild(t);
+      }
+
+      if (symbology === 'QR') {
+        const qrHolder = document.createElement('div');
+        qrHolder.id = 'qr-' + idx;
+        tile.appendChild(qrHolder);
+        new QRCode(qrHolder, {
+          text: row.code,
+          width: 78,
+          height: 78,
+          correctLevel: QRCode.CorrectLevel.M
+        });
+        const codeText = document.createElement('div');
+        codeText.className = 'label-sub';
+        codeText.style.fontWeight = '600';
+        codeText.textContent = row.code;
+        tile.appendChild(codeText);
+      } else {
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.id = 'bc-' + idx;
+        tile.appendChild(svg);
+        try {
+          JsBarcode(svg, row.code, {
+            format: symbology,
+            width: 1.5,
+            height: 44,
+            fontSize: 12,
+            margin: 4,
+            displayValue: true
+          });
+        } catch (e) {
+          err.textContent = `Row ${idx + 1} ("${row.code}") is invalid for ${symbology}.`;
+        }
+      }
+
+      if (row.sub) {
+        const s = document.createElement('div');
+        s.className = 'label-sub';
+        s.textContent = row.sub;
+        tile.appendChild(s);
+      }
+
+      preview.appendChild(tile);
+    });
+  }
+
+  function svgToPngDataUrl(svgEl) {
+    return new Promise((resolve) => {
+      const svgData = new XMLSerializer().serializeToString(svgEl);
+      const img = new Image();
+      img.onload = function () {
+        const canvas = document.createElement('canvas');
+        canvas.width = img.width * 2;
+        canvas.height = img.height * 2;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve({ dataUrl: canvas.toDataURL('image/png'), w: img.width, h: img.height });
+      };
+      img.src = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svgData)));
+    });
+  }
+
+  async function exportPDF() {
+    if (!parsedRows.length) renderLabels();
+    if (!parsedRows.length) {
+      window.showToast('Please enter at least one SKU row.');
+      return;
+    }
+
+    const { jsPDF } = window.jspdf;
+    const paper = document.getElementById('paperSize').value;
+    const cols = parseInt(document.getElementById('colsCount').value, 10) || 3;
+    const rowsPerPage = Math.max(2, parseInt(document.getElementById('rowsPerPage').value, 10) || 7);
+    const symbology = document.getElementById('labelSymbology').value;
+
+    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: paper });
+    const pageW = doc.internal.pageSize.getWidth();
+    const pageH = doc.internal.pageSize.getHeight();
+    const margin = 10;
+    const gap = 3;
+    const cellW = (pageW - margin * 2 - gap * (cols - 1)) / cols;
+    const cellH = (pageH - margin * 2 - gap * (rowsPerPage - 1)) / rowsPerPage;
+    const perPage = cols * rowsPerPage;
+
+    for (let i = 0; i < parsedRows.length; i++) {
+      if (i > 0 && i % perPage === 0) doc.addPage();
+      const idxOnPage = i % perPage;
+      const col = idxOnPage % cols;
+      const rowIdx = Math.floor(idxOnPage / cols);
+      const x = margin + col * (cellW + gap);
+      const y = margin + rowIdx * (cellH + gap);
+
+      doc.setDrawColor(210);
+      doc.rect(x, y, cellW, cellH);
+
+      const item = parsedRows[i];
+      let cursorY = y + 5;
+
+      if (item.title) {
+        doc.setFontSize(8.5);
+        doc.setFont(undefined, 'bold');
+        doc.text(item.title.slice(0, 32), x + cellW / 2, cursorY, { align: 'center' });
+        cursorY += 3;
+      }
+
+      if (symbology === 'QR') {
+        const holder = document.getElementById('qr-' + i);
+        const canvas = holder ? holder.querySelector('canvas') : null;
+        if (canvas) {
+          const qrSize = Math.min(cellW - 8, cellH - 14, 22);
+          doc.addImage(canvas.toDataURL('image/png'), 'PNG', x + (cellW - qrSize) / 2, cursorY, qrSize, qrSize);
+          cursorY += qrSize + 4;
+        }
+        doc.setFontSize(7.5);
+        doc.setFont(undefined, 'normal');
+        doc.text(item.code, x + cellW / 2, cursorY, { align: 'center' });
+        cursorY += 3.5;
+      } else {
+        const svg = document.getElementById('bc-' + i);
+        if (svg) {
+          const imgObj = await svgToPngDataUrl(svg);
+          const maxImgW = cellW - 6;
+          const maxImgH = cellH - 13;
+          const ratio = Math.min(maxImgW / imgObj.w, maxImgH / imgObj.h);
+          const drawW = imgObj.w * ratio;
+          const drawH = imgObj.h * ratio;
+          doc.addImage(imgObj.dataUrl, 'PNG', x + (cellW - drawW) / 2, cursorY, drawW, drawH);
+          cursorY += drawH + 3.5;
+        }
+      }
+
+      if (item.sub) {
+        doc.setFontSize(7);
+        doc.setFont(undefined, 'normal');
+        doc.text(item.sub.slice(0, 36), x + cellW / 2, Math.min(y + cellH - 2.5, cursorY), { align: 'center' });
+      }
+    }
+
+    doc.save('devship-bulk-labels.pdf');
+    window.showToast('PDF label sheet downloaded!');
+  }
+
+  function loadSampleCsv() {
+    document.getElementById('csvData').value =
+      "SKU-1001,Wireless Barcode Scanner,Bin A-12\nSKU-1002,Thermal Label Roll 4x6,Bin B-04\nSKU-1003,USB-C Dock Hub,Bin C-09\nSKU-1004,Packing Tape 48mm,Bin A-03\nSKU-1005,Shipping Carton 60x40,Zone D-1\nSKU-1006,Pallet Wrap Film,Zone D-4";
+    renderLabels();
+  }
+
+  window.addEventListener('DOMContentLoaded', renderLabels);
+</script>
+</body>
+</html>

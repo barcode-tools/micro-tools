@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CSV / Excel to SQL INSERT Generator - DevShip Utility Suite</title>
+  <meta name="description" content="Convert CSV, TSV, or uploaded spreadsheet files into batch SQL INSERT INTO statements for SQL Server, MySQL, and PostgreSQL locally in your browser." />
+  <link rel="stylesheet" href="assets/css/styles.css" />
+</head>
+<body>
+
+<div id="site-navbar"></div>
+
+<section class="hero hero-compact">
+  <h1>CSV / Excel to SQL INSERT Generator</h1>
+  <p>Convert CSV, Excel copy-paste (TSV), or uploaded .csv files into batch SQL INSERT statements</p>
+</section>
+
+<div class="container">
+  <div class="ad-slot ad-slot-header">Advertisement Space &mdash; Header Banner (728x90 Responsive)</div>
+
+  <div class="page-with-sidebar">
+    <main>
+      <div class="card">
+        <div class="form-grid" style="margin-bottom: 16px;">
+          <div>
+            <label for="tableName">Target Table Name</label>
+            <input type="text" id="tableName" value="Shipments" oninput="generateInsert()" />
+          </div>
+          <div>
+            <label for="sqlDialect">SQL Dialect</label>
+            <select id="sqlDialect" onchange="generateInsert()">
+              <option value="mssql">SQL Server (T-SQL)</option>
+              <option value="mysql">MySQL / MariaDB</option>
+              <option value="pg">PostgreSQL</option>
+            </select>
+          </div>
+          <div>
+            <label for="batchSize">Rows per INSERT Batch</label>
+            <input type="number" id="batchSize" value="100" min="1" max="1000" oninput="generateInsert()" />
+          </div>
+          <div>
+            <label for="csvFile">Upload .CSV File (Optional)</label>
+            <input type="file" id="csvFile" accept=".csv,.tsv,.txt" onchange="handleFileUpload(event)" style="padding:7px;" />
+          </div>
+        </div>
+
+        <div class="split-grid">
+          <div>
+            <div class="output-header">
+              <label for="csvInput" style="margin:0;">CSV / Tab-Separated Input</label>
+              <button class="btn btn-secondary btn-sm" onclick="loadSample()">Sample Data</button>
+            </div>
+            <textarea id="csvInput" class="code-area" oninput="generateInsert()">order_id,customer_name,weight_kg,is_express,status
+1001,Rahul Sharma,12.5,true,SHIPPED
+1002,Anita Verma,4.2,false,PENDING
+1003,TechCorp Logistics,185.0,true,DELIVERED
+1004,Global Traders,22.75,false,NULL</textarea>
+          </div>
+          <div>
+            <div class="output-header">
+              <label for="sqlOutput" style="margin:0;">Generated SQL INSERTs</label>
+              <div style="display:flex; gap:6px;">
+                <button class="btn btn-success btn-sm" onclick="copyTextToClipboard(document.getElementById('sqlOutput').value, 'SQL INSERT')">Copy SQL</button>
+                <button class="btn btn-secondary btn-sm" onclick="downloadSql()">Download .sql</button>
+              </div>
+            </div>
+            <textarea id="sqlOutput" class="code-area" readonly></textarea>
+          </div>
+        </div>
+        <div id="csvError" class="error-msg"></div>
+      </div>
+
+      <div class="card editorial-card">
+        <h2>How to Convert CSV or Excel Data to SQL INSERT</h2>
+        <p>Importing quick lookup tables, SKU lists, or seed data into SQL Server, MySQL, or PostgreSQL often doesn't require a full ETL pipeline. This browser-based generator parses RFC-4180 CSV and Excel tab-separated data into clean, properly escaped multi-row <code>INSERT INTO</code> batches.</p>
+        <ol>
+          <li>Paste comma-separated (CSV) or Excel tab-separated (TSV) rows, or upload a local <code>.csv</code> file.</li>
+          <li>Enter your target <strong>Table Name</strong> and select your SQL dialect for proper identifier quoting (<code>[col]</code>, <code>`col`</code>, or <code>"col"</code>).</li>
+          <li>Set your desired <strong>Rows per INSERT Batch</strong> (SQL Server supports up to 1,000 rows per multi-value <code>INSERT</code>).</li>
+          <li>Copy the generated script or download it as a <code>.sql</code> file.</li>
+        </ol>
+
+        <h2>Automatic Type &amp; Escaping Rules</h2>
+        <ul>
+          <li><strong>Numbers:</strong> Numeric values (integers and decimals) are emitted unquoted.</li>
+          <li><strong>NULLs:</strong> Empty cells or literal <code>NULL</code> values map to SQL <code>NULL</code>.</li>
+          <li><strong>Booleans:</strong> <code>true</code> / <code>false</code> map to <code>1</code> / <code>0</code> in SQL Server and native booleans in MySQL/PostgreSQL.</li>
+          <li><strong>Strings:</strong> Single quotes inside text are automatically escaped (<code>'</code> &rarr; <code>''</code>) to prevent syntax errors.</li>
+        </ul>
+
+        <h2>Frequently Asked Questions</h2>
+        <div class="faq-item">
+          <h3>Does uploading a CSV file send data to a server?</h3>
+          <p>No. The file is read locally via the browser's <code>FileReader</code> API and never leaves your computer.</p>
+        </div>
+        <div class="faq-item">
+          <h3>Why does batch size matter in SQL Server?</h3>
+          <p>SQL Server limits a single <code>INSERT INTO ... VALUES</code> statement to 1,000 row constructors. Setting batch size to 500 or 1000 keeps large imports fast and error-free.</p>
+        </div>
+      </div>
+    </main>
+
+    <aside>
+      <div class="ad-slot ad-slot-sidebar">
+        <div>Advertisement Space</div>
+        <div style="font-size:0.75rem; margin-top:4px;">300x250 / 300x600 Sidebar</div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div id="site-footer"></div>
+
+<script src="assets/js/main.js"></script>
+<script>
+  function parseDelimited(text) {
+    const lines = text.trim().split(/\r?\n/).filter(l => l.trim() !== '');
+    if (lines.length < 2) return [];
+    const delimiter = lines[0].includes('\t') ? '\t' : ',';
+    return lines.map(line => {
+      if (delimiter === '\t') return line.split('\t').map(c => c.trim());
+      const cells = [];
+      let cur = '';
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQuotes && line[i + 1] === '"') {
+            cur += '"';
+            i++;
+          } else {
+            inQuotes = !inQuotes;
+          }
+        } else if (ch === ',' && !inQuotes) {
+          cells.push(cur.trim());
+          cur = '';
+        } else {
+          cur += ch;
+        }
+      }
+      cells.push(cur.trim());
+      return cells;
+    });
+  }
+
+  function quoteIdent(name, dialect) {
+    const clean = name.replace(/[\[\]`"]/g, '');
+    if (dialect === 'mssql') return `[${clean}]`;
+    if (dialect === 'mysql') return `\`${clean}\``;
+    return `"${clean}"`;
+  }
+
+  function formatValue(val, dialect) {
+    if (val === '' || val.toUpperCase() === 'NULL') return 'NULL';
+    if (/^-?\d+(\.\d+)?$/.test(val)) return val;
+    if (val.toLowerCase() === 'true' || val.toLowerCase() === 'false') {
+      if (dialect === 'mssql') return val.toLowerCase() === 'true' ? '1' : '0';
+      return val.toUpperCase();
+    }
+    return `'${val.replace(/'/g, "''")}'`;
+  }
+
+  function generateInsert() {
+    const raw = document.getElementById('csvInput').value;
+    const table = document.getElementById('tableName').value.trim() || 'MyTable';
+    const dialect = document.getElementById('sqlDialect').value;
+    const batchSize = Math.max(1, parseInt(document.getElementById('batchSize').value, 10) || 100);
+    const errEl = document.getElementById('csvError');
+    const outEl = document.getElementById('sqlOutput');
+    errEl.textContent = '';
+
+    const rows = parseDelimited(raw);
+    if (rows.length < 2) {
+      outEl.value = '';
+      errEl.textContent = 'Please provide a header row and at least one data row.';
+      return;
+    }
+
+    const headers = rows[0].map(h => quoteIdent(h, dialect)).join(', ');
+    const dataRows = rows.slice(1);
+    const tblIdent = quoteIdent(table, dialect);
+    const statements = [];
+
+    for (let i = 0; i < dataRows.length; i += batchSize) {
+      const chunk = dataRows.slice(i, i + batchSize);
+      const valuesBlock = chunk.map(row => {
+        const padded = rows[0].map((_, idx) => formatValue(row[idx] !== undefined ? row[idx] : '', dialect));
+        return `    (${padded.join(', ')})`;
+      }).join(',\n');
+      statements.push(`INSERT INTO ${tblIdent} (${headers})\nVALUES\n${valuesBlock};`);
+    }
+
+    outEl.value = statements.join('\n\n');
+  }
+
+  function handleFileUpload(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function (evt) {
+      document.getElementById('csvInput').value = evt.target.result;
+      generateInsert();
+      window.showToast('CSV file loaded!');
+    };
+    reader.readAsText(file);
+  }
+
+  function downloadSql() {
+    const content = document.getElementById('sqlOutput').value;
+    if (!content) return;
+    const blob = new Blob([content], { type: 'text/sql' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = (document.getElementById('tableName').value.trim() || 'export') + '.sql';
+    a.click();
+    window.showToast('SQL file downloaded!');
+  }
+
+  function loadSample() {
+    document.getElementById('csvInput').value =
+      "order_id,customer_name,weight_kg,is_express,status\n1001,Rahul Sharma,12.5,true,SHIPPED\n1002,Anita Verma,4.2,false,PENDING\n1003,TechCorp Logistics,185.0,true,DELIVERED\n1004,Global Traders,22.75,false,NULL";
+    generateInsert();
+  }
+
+  window.addEventListener('DOMContentLoaded', generateInsert);
+</script>
+</body>
+</html>

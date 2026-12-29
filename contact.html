@@ -5,48 +5,74 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Contact Us - DevShip Utility Suite</title>
   <meta name="description" content="Contact DevShip Utility Suite for bug reports, feature requests, barcode/shipping tool suggestions, or general inquiries." />
-  <style>
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: #f4f6f9; color: #1e293b; line-height: 1.7; display: flex; flex-direction: column; min-height: 100vh; }
-    header { background: #0f172a; color: #fff; padding: 24px 16px; text-align: center; }
-    header h1 { margin: 0; font-size: 1.6rem; }
-    header a { color: #93c5fd; text-decoration: none; font-size: 0.9rem; }
-    .container { max-width: 860px; margin: 28px auto; padding: 0 16px; flex: 1; width: 100%; }
-    .card { background: #fff; border-radius: 10px; padding: 28px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); }
-    .info-box { background: #f8fafc; border-left: 4px solid #2563eb; padding: 16px 20px; border-radius: 6px; margin: 18px 0; }
-    footer { background: #0f172a; color: #cbd5e1; text-align: center; padding: 18px 16px; font-size: 0.88rem; margin-top: 40px; }
-    footer a { color: #93c5fd; margin: 0 8px; text-decoration: none; }
-  </style>
+  <link rel="stylesheet" href="assets/css/styles.css" />
 </head>
 <body>
 
-<header>
+<div id="site-navbar"></div>
+
+<section class="hero hero-compact">
   <h1>Contact Us</h1>
-  <p style="margin: 6px 0 0;"><a href="index.html">&larr; Back to All Tools</a></p>
-</header>
+  <p>Send bug reports, feature requests, or general inquiries to the DevShip team</p>
+</section>
 
-<div class="container">
+<div class="container container-narrow">
   <div class="card">
-    <p>We welcome feedback, bug reports, and ideas for new micro-tools. If you notice an issue with any calculator, barcode format, or developer converter, please reach out and we will do our best to respond within 24–48 hours.</p>
+    <p>We welcome feedback, bug reports, and ideas for new micro-tools. If you notice an issue with any calculator, barcode format, or developer converter, please reach out and we will do our best to respond within 24&ndash;48 hours.</p>
 
-    <div class="info-box">
+    <div style="background: var(--primary-soft); border-left: 4px solid var(--primary); padding: 16px 20px; border-radius: 8px; margin: 18px 0;">
       <p style="margin: 0;"><strong>Email:</strong> <a href="mailto:support@yourdomain.com">support@yourdomain.com</a></p>
-      <p style="margin: 8px 0 0;"><strong>Location:</strong> New Delhi, India</p>
+      <p style="margin: 6px 0 0;"><strong>Location:</strong> New Delhi, India</p>
     </div>
 
-    <p>When reporting a bug, please include the tool name (for example, <em>CBM Calculator</em> or <em>Barcode Generator</em>) and the browser/device you are using so we can reproduce and fix it quickly.</p>
+    <form onsubmit="submitContactForm(event)" style="margin-top: 20px;">
+      <div class="split-grid">
+        <div>
+          <label for="cName">Your Name</label>
+          <input type="text" id="cName" required placeholder="e.g., Rahul Sharma" />
+        </div>
+        <div>
+          <label for="cEmail">Email Address</label>
+          <input type="email" id="cEmail" required placeholder="you@example.com" />
+        </div>
+      </div>
+      <div style="margin-top: 14px;">
+        <label for="cTool">Tool / Topic</label>
+        <select id="cTool">
+          <option>General Feedback</option>
+          <option>Barcode Generator / Bulk Labels</option>
+          <option>ZPL Label Previewer</option>
+          <option>CBM / Carton Fit Calculator</option>
+          <option>Developer Tools (JSON / SQL / JWT / Regex)</option>
+          <option>Advertising / Partnership</option>
+        </select>
+      </div>
+      <div style="margin-top: 14px;">
+        <label for="cMsg">Message</label>
+        <textarea id="cMsg" required rows="4" placeholder="Describe your feedback, bug report, or tool request..."></textarea>
+      </div>
+      <div class="btn-row">
+        <button type="submit" class="btn">Send Message</button>
+      </div>
+    </form>
   </div>
 </div>
 
-<footer>
-  <p>
-    <a href="index.html">Home</a> |
-    <a href="about.html">About Us</a> |
-    <a href="contact.html">Contact</a> |
-    <a href="privacy-policy.html">Privacy Policy</a> |
-    <a href="terms.html">Terms &amp; Conditions</a>
-  </p>
-</footer>
+<div id="site-footer"></div>
 
+<script src="assets/js/main.js"></script>
+<script>
+  function submitContactForm(e) {
+    e.preventDefault();
+    const name = document.getElementById('cName').value.trim();
+    const email = document.getElementById('cEmail').value.trim();
+    const topic = document.getElementById('cTool').value;
+    const msg = document.getElementById('cMsg').value.trim();
+    const subject = encodeURIComponent(`[DevShip] ${topic} - from ${name}`);
+    const body = encodeURIComponent(`Name: ${name}\nEmail: ${email}\nTopic: ${topic}\n\n${msg}`);
+    window.showToast('Opening your email client...');
+    window.location.href = `mailto:support@yourdomain.com?subject=${subject}&body=${body}`;
+  }
+</script>
 </body>
 </html>
