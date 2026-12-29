@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Free CBM & Volumetric Weight Calculator (Air, Sea & Courier)</title>
+  <meta name="description" content="Calculate shipment CBM (cubic meters), cubic feet, and volumetric weight for Air Freight, Sea Freight, and Express Courier (DHL/FedEx) instantly." />
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #f4f6f9; color: #1e293b; line-height: 1.6; }
+    header { background: #0f172a; color: #fff; padding: 16px 24px; text-align: center; }
+    header h1 { margin: 0; font-size: 1.5rem; }
+    .container { max-width: 960px; margin: 24px auto; padding: 0 16px; }
+    .card { background: #fff; border-radius: 10px; padding: 24px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); margin-bottom: 24px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; align-items: end; }
+    label { display: block; font-weight: 600; margin-bottom: 4px; font-size: 0.85rem; }
+    input, select { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.95rem; }
+    .btn { background: #2563eb; color: #fff; border: none; padding: 10px 18px; border-radius: 6px; font-size: 0.95rem; font-weight: 600; cursor: pointer; }
+    .btn:hover { background: #1d4ed8; }
+    .btn-danger { background: #ef4444; padding: 6px 10px; font-size: 0.8rem; }
+    table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 10px; text-align: left; }
+    th { background: #f1f5f9; }
+    .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-top: 20px; }
+    .stat-box { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 16px; text-align: center; }
+    .stat-box .val { font-size: 1.5rem; font-weight: 700; color: #0f172a; margin-top: 4px; }
+    .ad-slot { background: #e2e8f0; color: #64748b; text-align: center; padding: 18px; border-radius: 6px; margin: 20px 0; font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>CBM &amp; Volumetric Weight Calculator</h1>
+  <p style="margin: 4px 0 0; opacity: 0.85;">Calculate shipping volume (m³, ft³) and chargeable weight for Air, Sea &amp; Courier</p>
+</header>
+
+<div class="container">
+  <div class="ad-slot">Advertisement Space (728x90 Responsive)</div>
+
+  <div class="card">
+    <h2 style="margin-top:0;">Add Carton / Box Dimensions</h2>
+    <div class="grid">
+      <div>
+        <label for="unit">Unit</label>
+        <select id="unit">
+          <option value="cm">Centimeters (cm)</option>
+          <option value="in">Inches (in)</option>
+          <option value="m">Meters (m)</option>
+        </select>
+      </div>
+      <div>
+        <label for="length">Length</label>
+        <input type="number" id="length" value="60" min="0.1" step="0.1" />
+      </div>
+      <div>
+        <label for="width">Width</label>
+        <input type="number" id="width" value="40" min="0.1" step="0.1" />
+      </div>
+      <div>
+        <label for="height">Height</label>
+        <input type="number" id="height" value="40" min="0.1" step="0.1" />
+      </div>
+      <div>
+        <label for="weight">Actual Weight (kg/box)</label>
+        <input type="number" id="weight" value="12" min="0" step="0.1" />
+      </div>
+      <div>
+        <label for="qty">Quantity (Boxes)</label>
+        <input type="number" id="qty" value="10" min="1" step="1" />
+      </div>
+      <div>
+        <button class="btn" style="width:100%;" onclick="addBox()">+ Add Box</button>
+      </div>
+    </div>
+
+    <table id="boxTable">
+      <thead>
+        <tr>
+          <th>Dimensions (Unit)</th>
+          <th>Qty</th>
+          <th>Actual Wt (kg)</th>
+          <th>Total CBM (m³)</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody id="boxRows"></tbody>
+    </table>
+
+    <div class="summary-grid">
+      <div class="stat-box">
+        <div>Total Volume (CBM)</div>
+        <div class="val" id="totalCbm">0.000 m³</div>
+      </div>
+      <div class="stat-box">
+        <div>Total Volume (CFT)</div>
+        <div class="val" id="totalCft">0.00 ft³</div>
+      </div>
+      <div class="stat-box">
+        <div>Actual Gross Weight</div>
+        <div class="val" id="totalActualWt">0.0 kg</div>
+      </div>
+      <div class="stat-box">
+        <div>Air Freight Vol. Wt (÷6000)</div>
+        <div class="val" id="airVolWt">0.0 kg</div>
+      </div>
+      <div class="stat-box">
+        <div>Courier Vol. Wt (÷5000)</div>
+        <div class="val" id="courierVolWt">0.0 kg</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SEO & AdSense Content Section -->
+  <div class="card">
+    <h2>How CBM &amp; Volumetric Weight Are Calculated</h2>
+    <p>Shipping carriers charge based on whichever is greater: the <strong>actual gross weight</strong> or the <strong>volumetric (dimensional) weight</strong>. Use the formulas below to estimate your freight cost before booking a shipment.</p>
+    <ul>
+      <li><strong>CBM Formula (from cm):</strong> (Length × Width × Height in cm) ÷ 1,000,000 × Quantity.</li>
+      <li><strong>Air Freight Volumetric Weight:</strong> (L × W × H in cm) ÷ 6,000 (or 1 CBM ≈ 166.67 kg).</li>
+      <li><strong>Express Courier (DHL / FedEx / UPS):</strong> (L × W × H in cm) ÷ 5,000 (or 1 CBM ≈ 200 kg).</li>
+      <li><strong>Cubic Feet (CFT) Conversion:</strong> 1 CBM ≈ 35.3147 Cubic Feet.</li>
+    </ul>
+
+    <h2>Standard Container Capacity Reference</h2>
+    <p>As a practical rule of thumb, actual usable cargo volume inside a shipping container is slightly lower than total internal volume because of pallet gaps and carton shapes:</p>
+    <ul>
+      <li><strong>20ft Standard Container:</strong> ~25–28 CBM usable</li>
+      <li><strong>40ft Standard Container:</strong> ~55–58 CBM usable</li>
+      <li><strong>40ft High Cube (HC):</strong> ~65–68 CBM usable</li>
+    </ul>
+
+    <h2>Frequently Asked Questions</h2>
+    <p><strong>What is chargeable weight?</strong><br />Chargeable weight is the higher value between your shipment's actual scale weight and its calculated volumetric weight.</p>
+    <p><strong>Can I mix different box sizes?</strong><br />Yes, add each carton size separately using the <strong>+ Add Box</strong> button above, and the calculator will sum the total CBM and weights automatically.</p>
+  </div>
+</div>
+
+<script>
+  let boxes = [
+    { unit: 'cm', l: 60, w: 40, h: 40, wt: 12, qty: 10 }
+  ];
+
+  function toMeters(val, unit) {
+    if (unit === 'cm') return val / 100;
+    if (unit === 'in') return val * 0.0254;
+    return val;
+  }
+
+  function addBox() {
+    const unit = document.getElementById('unit').value;
+    const l = parseFloat(document.getElementById('length').value) || 0;
+    const w = parseFloat(document.getElementById('width').value) || 0;
+    const h = parseFloat(document.getElementById('height').value) || 0;
+    const wt = parseFloat(document.getElementById('weight').value) || 0;
+    const qty = parseInt(document.getElementById('qty').value, 10) || 1;
+    if (l <= 0 || w <= 0 || h <= 0) return;
+
+    boxes.push({ unit, l, w, h, wt, qty });
+    render();
+  }
+
+  function removeBox(index) {
+    boxes.splice(index, 1);
+    render();
+  }
+
+  function render() {
+    const tbody = document.getElementById('boxRows');
+    tbody.innerHTML = '';
+
+    let totalCbm = 0;
+    let totalActualWt = 0;
+
+    boxes.forEach((b, idx) => {
+      const cbmSingle = toMeters(b.l, b.unit) * toMeters(b.w, b.unit) * toMeters(b.h, b.unit);
+      const cbmRow = cbmSingle * b.qty;
+      const wtRow = b.wt * b.qty;
+
+      totalCbm += cbmRow;
+      totalActualWt += wtRow;
+
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${b.l} × ${b.w} × ${b.h} (${b.unit})</td>
+        <td>${b.qty}</td>
+        <td>${wtRow.toFixed(1)} kg</td>
+        <td>${cbmRow.toFixed(3)} m³</td>
+        <td><button class="btn btn-danger" onclick="removeBox(${idx})">Remove</button></td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+    const totalCft = totalCbm * 35.3147;
+    const airVolWt = totalCbm * 166.6667; // eq to /6000 for cm³
+    const courierVolWt = totalCbm * 200;  // eq to /5000 for cm³
+
+    document.getElementById('totalCbm').textContent = totalCbm.toFixed(3) + ' m³';
+    document.getElementById('totalCft').textContent = totalCft.toFixed(2) + ' ft³';
+    document.getElementById('totalActualWt').textContent = totalActualWt.toFixed(1) + ' kg';
+    document.getElementById('airVolWt').textContent = airVolWt.toFixed(1) + ' kg';
+    document.getElementById('courierVolWt').textContent = courierVolWt.toFixed(1) + ' kg';
+  }
+
+  window.onload = render;
+</script>
+</body>
+</html>

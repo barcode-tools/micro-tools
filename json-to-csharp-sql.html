@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Free JSON to C# Class &amp; SQL Table Generator</title>
+  <meta name="description" content="Convert JSON to C# POCO classes and SQL Server CREATE TABLE scripts instantly in your browser. Free developer utility with copy button and nested object support." />
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #f4f6f9; color: #1e293b; line-height: 1.6; }
+    header { background: #0f172a; color: #fff; padding: 16px 24px; text-align: center; }
+    header h1 { margin: 0; font-size: 1.5rem; }
+    .container { max-width: 1080px; margin: 24px auto; padding: 0 16px; }
+    .card { background: #fff; border-radius: 10px; padding: 24px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); margin-bottom: 24px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-bottom: 16px; }
+    .control-group { min-width: 180px; flex: 1; }
+    label { display: block; font-weight: 600; margin-bottom: 4px; font-size: 0.85rem; }
+    input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.95rem; }
+    textarea { font-family: 'Courier New', Courier, monospace; font-size: 0.9rem; resize: vertical; min-height: 300px; background: #f8fafc; }
+    .split-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 768px) { .split-grid { grid-template-columns: 1fr; } }
+    .btn { background: #2563eb; color: #fff; border: none; padding: 10px 18px; border-radius: 6px; font-size: 0.95rem; font-weight: 600; cursor: pointer; }
+    .btn:hover { background: #1d4ed8; }
+    .btn-success { background: #10b981; }
+    .btn-success:hover { background: #059669; }
+    .error { color: #dc2626; font-weight: 600; margin-top: 8px; }
+    .ad-slot { background: #e2e8f0; color: #64748b; text-align: center; padding: 18px; border-radius: 6px; margin: 20px 0; font-size: 0.85rem; }
+    .output-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>JSON to C# Class &amp; SQL Table Generator</h1>
+  <p style="margin: 4px 0 0; opacity: 0.85;">Convert any JSON payload into clean C# models or SQL Server DDL scripts instantly</p>
+</header>
+
+<div class="container">
+  <div class="ad-slot">Advertisement Space (728x90 Responsive)</div>
+
+  <div class="card">
+    <div class="controls">
+      <div class="control-group">
+        <label for="rootName">Class / Table Name</label>
+        <input type="text" id="rootName" value="OrderRecord" placeholder="e.g., Customer" />
+      </div>
+      <div class="control-group">
+        <label for="outputMode">Output Format</label>
+        <select id="outputMode" onchange="convertJson()">
+          <option value="csharp">C# POCO Classes (.NET)</option>
+          <option value="sql">SQL Server CREATE TABLE</option>
+        </select>
+      </div>
+      <div>
+        <button class="btn" onclick="convertJson()">Generate Code</button>
+      </div>
+    </div>
+
+    <div class="split-grid">
+      <div>
+        <div class="output-header">
+          <label for="jsonInput" style="margin:0;">Input JSON</label>
+        </div>
+        <textarea id="jsonInput">{
+  "orderId": 10245,
+  "customerName": "Rahul Sharma",
+  "isPaid": true,
+  "totalAmount": 2499.50,
+  "orderDate": "2026-12-29T10:30:00Z",
+  "shippingAddress": {
+    "city": "New Delhi",
+    "pincode": "110093"
+  }
+}</textarea>
+      </div>
+
+      <div>
+        <div class="output-header">
+          <label for="codeOutput" style="margin:0;">Generated Output</label>
+          <button class="btn btn-success" style="padding: 6px 12px; font-size: 0.8rem;" onclick="copyOutput()">Copy Code</button>
+        </div>
+        <textarea id="codeOutput" readonly></textarea>
+      </div>
+    </div>
+
+    <div id="errorMsg" class="error"></div>
+  </div>
+
+  <!-- SEO & AdSense Approval Content Section -->
+  <div class="card">
+    <h2>How to Convert JSON to C# or SQL Server Tables</h2>
+    <p>This free developer utility runs directly inside your browser so API payloads, database schemas, and internal logs never leave your machine.</p>
+    <ol>
+      <li>Paste a valid JSON object (or an array containing at least one object) into the <strong>Input JSON</strong> panel.</li>
+      <li>Enter a desired <strong>Class / Table Name</strong> (for example, <code>ProductItem</code> or <code>Orders</code>).</li>
+      <li>Choose either <strong>C# POCO Classes</strong> for .NET applications or <strong>SQL Server CREATE TABLE</strong> to generate DDL scripts with inferred data types.</li>
+      <li>Click <strong>Copy Code</strong> and paste it straight into Visual Studio or SQL Server Management Studio (SSMS).</li>
+    </ol>
+
+    <h2>Data Type Mapping Reference</h2>
+    <ul>
+      <li><strong>Integers (e.g., 10245):</strong> Mapped to <code>int</code> (or <code>long</code> for large values) in C# and <code>INT</code> / <code>BIGINT</code> in SQL Server.</li>
+      <li><strong>Decimals (e.g., 2499.50):</strong> Mapped to <code>decimal</code> in C# and <code>DECIMAL(18, 2)</code> in SQL Server.</li>
+      <li><strong>Booleans:</strong> Mapped to <code>bool</code> in C# and <code>BIT</code> in SQL Server.</li>
+      <li><strong>ISO Dates &amp; Strings:</strong> ISO-8601 strings map to <code>DateTime</code> / <code>DATETIME2</code>; general strings map to <code>string</code> / <code>NVARCHAR(255)</code>.</li>
+    </ul>
+
+    <h2>Frequently Asked Questions</h2>
+    <p><strong>Does this tool support nested JSON objects?</strong><br />Yes. When generating C# classes, nested objects automatically create separate classes in the output. For SQL Server, nested objects are represented as <code>NVARCHAR(MAX)</code> so you can store raw JSON safely.</p>
+    <p><strong>Is my JSON data uploaded to any server?</strong><br />No. Conversion is performed locally with JavaScript in your browser.</p>
+  </div>
+</div>
+
+<script>
+  function toPascalCase(str) {
+    return str
+      .replace(/[^a-zA-Z0-9]+(.)/g, (_, chr) => chr.toUpperCase())
+      .replace(/^[a-z]/, c => c.toUpperCase()) || "RootObject";
+  }
+
+  function isIsoDate(val) {
+    return typeof val === "string" && /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}:\d{2}(\.\d+)?Z?)?$/.test(val);
+  }
+
+  function inferCSharpType(key, value, classes) {
+    if (value === null) return "object";
+    if (typeof value === "boolean") return "bool";
+    if (typeof value === "number") return Number.isInteger(value) ? (Math.abs(value) > 2147483647 ? "long" : "int") : "decimal";
+    if (isIsoDate(value)) return "DateTime";
+    if (typeof value === "string") return "string";
+    if (Array.isArray(value)) {
+      if (value.length === 0) return "List<object>";
+      return `List<${inferCSharpType(key, value[0], classes)}>`;
+    }
+    if (typeof value === "object") {
+      const subClassName = toPascalCase(key);
+      buildCSharpClass(subClassName, value, classes);
+      return subClassName;
+    }
+    return "object";
+  }
+
+  function buildCSharpClass(className, obj, classes) {
+    if (classes[className]) return;
+    let lines = [`public class ${className}`, "{"];
+    for (const [key, val] of Object.entries(obj)) {
+      const propName = toPascalCase(key);
+      const type = inferCSharpType(key, val, classes);
+      lines.push(`    public ${type} ${propName} { get; set; }`);
+    }
+    lines.push("}");
+    classes[className] = lines.join("\n");
+  }
+
+  function inferSqlType(value) {
+    if (value === null) return "NVARCHAR(255)";
+    if (typeof value === "boolean") return "BIT";
+    if (typeof value === "number") return Number.isInteger(value) ? (Math.abs(value) > 2147483647 ? "BIGINT" : "INT") : "DECIMAL(18, 2)";
+    if (isIsoDate(value)) return "DATETIME2";
+    if (typeof value === "object") return "NVARCHAR(MAX)";
+    if (typeof value === "string" && value.length > 255) return "NVARCHAR(MAX)";
+    return "NVARCHAR(255)";
+  }
+
+  function buildSqlTable(tableName, obj) {
+    const cols = Object.entries(obj).map(([key, val]) => `    [${key}] ${inferSqlType(val)} NULL`);
+    return `CREATE TABLE [dbo].[${tableName}] (\n${cols.join(",\n")}\n);`;
+  }
+
+  function convertJson() {
+    const raw = document.getElementById("jsonInput").value.trim();
+    const rootName = toPascalCase(document.getElementById("rootName").value.trim() || "OrderRecord");
+    const mode = document.getElementById("outputMode").value;
+    const errorMsg = document.getElementById("errorMsg");
+    const output = document.getElementById("codeOutput");
+
+    errorMsg.textContent = "";
+    try {
+      let parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        if (parsed.length === 0 || typeof parsed[0] !== "object") {
+          throw new Error("Array must contain at least one JSON object.");
+        }
+        parsed = parsed[0];
+      }
+      if (typeof parsed !== "object" || parsed === null) {
+        throw new Error("Root JSON must be an object or an array of objects.");
+      }
+
+      if (mode === "csharp") {
+        const classes = {};
+        buildCSharpClass(rootName, parsed, classes);
+        output.value = Object.values(classes).join("\n\n");
+      } else {
+        output.value = buildSqlTable(rootName, parsed);
+      }
+    } catch (err) {
+      errorMsg.textContent = "Invalid JSON: " + err.message;
+      output.value = "";
+    }
+  }
+
+  function copyOutput() {
+    const output = document.getElementById("codeOutput");
+    output.select();
+    document.execCommand("copy");
+    alert("Code copied to clipboard!");
+  }
+
+  window.onload = convertJson;
+</script>
+</body>
+</html>
